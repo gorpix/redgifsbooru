@@ -74,37 +74,6 @@ export function pickUnknownCounts(
   return keys.filter((k) => countOf(k) === undefined).slice(0, limit);
 }
 
-// ---------------------------------------------------------------- keys
-
-export interface KeyEventLike {
-  key: string;
-  ctrlKey?: boolean;
-  metaKey?: boolean;
-  altKey?: boolean;
-  shiftKey?: boolean;
-  target?: object | null;
-}
-
-/** What a key press means on the post page: previous / next post, or nothing. */
-export function keyAction(event: KeyEventLike): 'prev' | 'next' | null {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null;
-  const target = event.target as { tagName?: string; isContentEditable?: boolean } | null | undefined;
-  const tag = target?.tagName?.toUpperCase();
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return null;
-  switch (event.key) {
-    case 'ArrowLeft':
-    case 'a':
-    case 'A':
-      return 'prev';
-    case 'ArrowRight':
-    case 'd':
-    case 'D':
-      return 'next';
-    default:
-      return null;
-  }
-}
-
 // ---------------------------------------------------------------- downloads and links
 
 export type DownloadKind = 'hd' | 'sd' | 'image';

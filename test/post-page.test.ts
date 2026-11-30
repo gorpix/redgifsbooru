@@ -18,7 +18,6 @@ import {
   downloadName,
   filterRelated,
   groupTagsByCategory,
-  keyAction,
   locateNeighbour,
   parsePlayerPrefs,
   pickUnknownCounts,
@@ -65,27 +64,6 @@ describe('count lookups', () => {
     const picked = pickUnknownCounts(keys, (k) => (known.has(k) ? 5 : undefined), 8);
     expect(picked).toEqual(['k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9']);
     expect(pickUnknownCounts(['a'], () => null)).toEqual([]);
-  });
-});
-
-describe('keyAction', () => {
-  const press = (key: string, extra: object = {}) => keyAction({ key, target: { tagName: 'BODY' }, ...extra });
-  it('maps arrows and a/d', () => {
-    expect(press('ArrowLeft')).toBe('prev');
-    expect(press('a')).toBe('prev');
-    expect(press('ArrowRight')).toBe('next');
-    expect(press('d')).toBe('next');
-    expect(press('x')).toBeNull();
-  });
-  it('ignores typing targets and modifiers', () => {
-    expect(keyAction({ key: 'a', target: { tagName: 'INPUT' } })).toBeNull();
-    expect(keyAction({ key: 'd', target: { tagName: 'textarea' } })).toBeNull();
-    expect(keyAction({ key: 'd', target: { tagName: 'SELECT' } })).toBeNull();
-    expect(keyAction({ key: 'd', target: { tagName: 'DIV', isContentEditable: true } })).toBeNull();
-    expect(press('ArrowLeft', { altKey: true })).toBeNull();
-    expect(press('a', { ctrlKey: true })).toBeNull();
-    expect(press('d', { metaKey: true })).toBeNull();
-    expect(press('ArrowRight', { shiftKey: true })).toBeNull();
   });
 });
 

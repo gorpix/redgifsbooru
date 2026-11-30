@@ -81,12 +81,12 @@ describe('phase 4 routes: hrefFor', () => {
 
 describe('phase 4 redgifsUrlFor', () => {
   it('points at the matching RedGifs pages', () => {
-    expect(redgifsUrlFor({ name: 'user', user: 'Some User', tags: '', page: 1 })).toBe('/users/Some%20User');
-    expect(redgifsUrlFor({ name: 'pool', id: 'pale-girls', tags: '', page: 1 })).toBe('/niches/pale-girls');
-    expect(redgifsUrlFor({ name: 'pools', page: 1 })).toBe('/niches');
-    expect(redgifsUrlFor({ name: 'popular', scale: 'week' })).toBe('/');
-    expect(redgifsUrlFor({ name: 'wiki', tag: 'x' })).toBe('/');
-    expect(redgifsUrlFor({ name: 'wikiIndex', q: '' })).toBe('/');
+    expect(redgifsUrlFor({ name: 'user', user: 'Some User', tags: '', page: 1 })).toBe('/users/Some%20User?rgbclassic');
+    expect(redgifsUrlFor({ name: 'pool', id: 'pale-girls', tags: '', page: 1 })).toBe('/niches/pale-girls?rgbclassic');
+    expect(redgifsUrlFor({ name: 'pools', page: 1 })).toBe('/niches?rgbclassic');
+    expect(redgifsUrlFor({ name: 'popular', scale: 'week' })).toBe('/?rgbclassic');
+    expect(redgifsUrlFor({ name: 'wiki', tag: 'x' })).toBe('/?rgbclassic');
+    expect(redgifsUrlFor({ name: 'wikiIndex', q: '' })).toBe('/?rgbclassic');
   });
 });
 
@@ -123,10 +123,10 @@ describe('phase 5 account routes', () => {
   });
 
   it('redgifsUrlFor falls back to the home page', () => {
-    expect(redgifsUrlFor({ name: 'favorites', tags: '', page: 1 })).toBe('/');
-    expect(redgifsUrlFor({ name: 'following', page: 1 })).toBe('/');
-    expect(redgifsUrlFor({ name: 'sets' })).toBe('/');
-    expect(redgifsUrlFor({ name: 'set', id: 'a', tags: '', page: 1 })).toBe('/');
+    expect(redgifsUrlFor({ name: 'favorites', tags: '', page: 1 })).toBe('/?rgbclassic');
+    expect(redgifsUrlFor({ name: 'following', page: 1 })).toBe('/?rgbclassic');
+    expect(redgifsUrlFor({ name: 'sets' })).toBe('/?rgbclassic');
+    expect(redgifsUrlFor({ name: 'set', id: 'a', tags: '', page: 1 })).toBe('/?rgbclassic');
   });
 
   it('post src accepts liked and set:<id>', () => {

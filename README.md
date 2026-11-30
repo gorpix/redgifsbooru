@@ -1,9 +1,10 @@
 # RedGIFsbooru
 
-An e621-style booru front end for RedGifs, as a userscript. It replaces RedGifs' interface under `/booru` (for example https://www.redgifs.com/booru/posts) and leaves the rest of the site alone.
+An e621-style booru front end for RedGifs, as a userscript. It opens at RedGifs' own addresses (redgifs.com, `/watch/…`, `/users/…`) and serves its pages under `/booru` (for example https://www.redgifs.com/booru/posts). Login, upload and other account pages stay RedGifs'.
 
 ## Changelog
 
+- **0.8.0**: Opens at RedGifs' own addresses ("Use RedGifs' interface" keeps a tab on RedGifs); keyboard shortcuts (press `?`); thumbnail size setting; phone layout.
 - **0.7.1**: Show filter as a dropdown; video previews on hover; explained empty pages with a show-anyway option; works with userscript managers that only provide GM.xmlHttpRequest (Firefox for Android); crash screen with settings reset; other extensions' styles are no longer removed.
 - **0.6.9**: Chrome fix: pages no longer stay gray (render-blocking stylesheets), and RedGifs' own login refresh is blocked so it cannot clash with the booru's.
 - **0.6.6**: "Show: any / straight / gay / trans" replaces the gender-tag filter.
@@ -15,14 +16,17 @@ An e621-style booru front end for RedGifs, as a userscript. It replaces RedGifs'
 
 ## Features
 
+- Opens at RedGifs' own addresses (redgifs.com, /watch/…, /users/…); a Settings checkbox and the Tampermonkey menu switch back to RedGifs' interface.
 - Numbered pages of exact-tag search results.
+- Keyboard shortcuts: `/` search, `a`/`d` or arrows for previous/next page or post, `f` favourite, `Esc` back to the grid, `?` help.
+- Thumbnail sizes, and a layout for phones.
 - e621-style search syntax (see below).
 - Tag sidebar sorted from most to least common, with counts (estimated within a search).
 - Post page with player, categorized tags, and related posts.
 - Tag wiki, creator pages, pools (RedGifs niches), and popular feeds.
 - Tag aliases and merges, both built in and user-defined.
 - Blacklist, with import from RedGIFS-X settings or your RedGifs blocked tags.
-- Filters for untagged posts and posts without a gender tag.
+- Filters for untagged posts and a Show: any / straight / gay / trans choice.
 - RedGifs account (log in on RedGifs once): favourites, follows, sets, and a feed of followed creators. The login token is never stored.
 - Gentle on RedGifs' API: a request budget shared across tabs, and cached responses.
 

@@ -1,12 +1,16 @@
 import type { ComponentChildren } from 'preact';
 import { hrefFor, redgifsUrlFor, type Route } from '../router';
+import { getSettings, subscribeSettings } from '../store/settings';
 import { useAuthState } from './account';
+import { useSubscription } from './hooks';
 import { accountIndicator, LOGIN_URL } from './accountHelpers';
 
 interface Props {
   route: Route;
   children: ComponentChildren;
 }
+
+const THUMB_PX = { small: 120, medium: 150, large: 200 } as const;
 
 const wikiHref = hrefFor({ name: 'wikiIndex', q: '' });
 
@@ -29,9 +33,11 @@ export function Layout({ route, children }: Props) {
   const postsHref = hrefFor({ name: 'posts', tags: '', page: 1 });
   const { state } = useAuthState();
   const loggedIn = state === 'loggedIn';
+  useSubscription(subscribeSettings);
+  const thumbSize = getSettings().thumbSize;
 
   return (
-    <div class="rgb-page">
+    <div class={`rgb-page thumbs-${thumbSize}`} style={{ '--thumb': `${THUMB_PX[thumbSize]}px` }}>
       <header class="rgb-header">
         <a class="rgb-site" href={postsHref}>RedGIFsbooru</a>
         <AccountIndicator />

@@ -161,3 +161,65 @@
 .thumb-fav, .thumb-note { z-index: 2; }
 
 .rgb-filters-off { padding-left: 8px; }
+
+/* Keyboard shortcut help (press ?) */
+.rgb-help-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+.rgb-help { background: var(--panel); border: 1px solid var(--accent); color: var(--text); padding: 12px 16px; min-width: 280px; max-width: 90vw; }
+.rgb-help h2 { margin: 0 0 8px; padding: 4px 8px; background: var(--header); font-size: 1em; }
+.rgb-help dl { margin: 0; }
+.rgb-help dl > div { display: flex; gap: 12px; margin: 0 0 4px; }
+.rgb-help dt { flex: none; min-width: 90px; font-weight: bold; }
+.rgb-help dd { margin: 0; color: var(--muted); }
+
+/* ---- mobile ---- */
+/* Phones (~360-430px). Main content first, then the sidebar; the search box stays on top.
+   The sidebar's box is dropped (display: contents) so its sections become flex items of
+   .rgb-columns and can be ordered around .rgb-main: search 0, main 1, everything else 2. */
+@media (max-width: 640px) {
+  .rgb-header { padding: 6px 8px; flex-wrap: nowrap; gap: 8px; }
+  .rgb-site, .rgb-site:visited { font-size: 1.25em; white-space: nowrap; }
+  .rgb-account { min-width: 0; font-size: 0.85em; }
+  .rgb-account a { padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+
+  .rgb-nav, .rgb-subnav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding: 0 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rgb-nav a, .rgb-nav .soon, .rgb-subnav a, .rgb-subnav .soon { flex: none; padding: 10px 12px; }
+  .rgb-subnav .rgb-spacer { flex: 1 0 8px; }
+
+  .rgb-columns { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; }
+  .rgb-sidebar { display: contents; }
+  .rgb-sidebar > * { order: 2; }
+  .rgb-sidebar > section:first-child { order: 0; }
+  .rgb-main { order: 1; flex: none; width: 100%; }
+  .rgb-sidebar section { margin-bottom: 0; }
+  input[type='text'] { padding: 8px 8px; font-size: 16px; }
+
+  /* Grid: equal columns that fill the width (small 4, medium 3, large 2). */
+  .thumb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .thumbs-small .thumb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .thumbs-large .thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .thumb { width: auto; min-width: 0; }
+  .thumb > a { width: 100%; height: auto; aspect-ratio: 1; }
+  .thumb img { max-width: 100%; max-height: 100%; }
+  /* Narrow columns (small thumbs, 360px phones) can't fit all four stats: wrap instead of clipping. */
+  .thumb-stats { font-size: 0.7em; gap: 0 4px; flex-wrap: wrap; white-space: normal; }
+
+  /* Related rows on the post page: one row, scrolled sideways, fixed-size thumbs. */
+  .rgb-related .thumb-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .rgb-related .thumb { flex: 0 0 var(--thumb, 150px); width: var(--thumb, 150px); }
+  .rgb-related .thumb > a { width: var(--thumb, 150px); height: var(--thumb, 150px); aspect-ratio: auto; }
+  .rgb-relatedwrap.split { flex-direction: column; gap: 0; align-items: stretch; }
+
+  /* Media never wider than the screen, whatever the "original" display option says. */
+  .rgb-player video, .rgb-player img { max-width: 100% !important; height: auto !important; }
+
+  .paginator { gap: 6px; margin: 10px 0; font-size: 1em; }
+  .paginator a, .paginator span, .paginator strong { padding: 8px 12px; }
+
+  .rgb-settings, .rgb-error { max-width: 100%; }
+}

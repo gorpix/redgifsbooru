@@ -41,7 +41,7 @@ export function RateLimitBanner({ api }: { api: RedgifsApi }) {
   if (status.gaveUp && status.rateLimitedUntil >= stored) {
     return (
       <div class="rgb-banner" role="alert">
-        RedGifs is rate-limiting. <a href="https://www.redgifs.com/" target="_blank" rel="noopener">Open RedGifs</a> to continue, then reload this page.
+        RedGifs is rate-limiting. <a href="https://www.redgifs.com/?rgbclassic" target="_blank" rel="noopener">Open RedGifs</a> to continue, then reload this page.
       </div>
     );
   }

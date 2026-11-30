@@ -20,6 +20,8 @@ import { PostsIndex } from './PostsIndex';
 import { SetPage } from './SetPage';
 import { SetsPage } from './SetsPage';
 import { SettingsPage } from './SettingsPage';
+import { ShortcutHelp } from './ShortcutHelp';
+import { useShortcuts } from './shortcuts';
 import { WikiIndex, WikiPage } from './WikiPage';
 
 const SITE = 'RedGIFsbooru';
@@ -69,6 +71,8 @@ function LikesLoader({ likes }: { likes: AccountSet }) {
 export function App({ api, router, tagCounts, auth, likes, follows }: Props) {
   const account = useMemo(() => ({ auth, likes, follows }), [auth, likes, follows]);
   const [route, setRoute] = useState<Route>(router.route);
+  const [helpOpen, setHelpOpen] = useState(false);
+  useShortcuts(router, { open: helpOpen, setOpen: setHelpOpen });
 
   useEffect(() => {
     setRoute(router.route);
@@ -133,6 +137,7 @@ export function App({ api, router, tagCounts, auth, likes, follows }: Props) {
     <AccountContext.Provider value={account}>
       <LikesLoader likes={likes} />
       <Layout route={route}>{page}</Layout>
+      {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
     </AccountContext.Provider>
   );
 }

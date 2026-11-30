@@ -13,7 +13,7 @@ import { getImplicationText, setImplicationText } from '../store/implications';
 import { getCategoryText, setCategoryText } from '../store/categories';
 import { getMergeText, setMergeText } from '../store/merges';
 import { detectRedgifsX, importRedgifsX, type ImportCounts } from '../store/importRedgifsX';
-import { getSettings, subscribeSettings, updateSettings } from '../store/settings';
+import { getSettings, subscribeSettings, THUMB_SIZES, updateSettings, type ThumbSize } from '../store/settings';
 import { defaultStorage } from '../store/storage';
 import type { AuthManager } from '../api/auth';
 import type { RedgifsApi } from '../api/client';
@@ -23,6 +23,7 @@ import { describeBlockedImport, importBlockedTags } from './accountHelpers';
 import { errorMessage } from './postsHelpers';
 import { formatCount } from './format';
 import { useSubscription } from './hooks';
+import { classicUrl } from '../router';
 
 const COUNT_TIMEOUT_MS = 10_000;
 
@@ -193,6 +194,18 @@ export function SettingsPage({ tagCounts, auth, api }: { tagCounts: TagCounts; a
           </label>
         </p>
         <OrientationChoices current={settings.orientation} />
+        <p class="rgb-orientation">
+          <label>
+            Thumbnail size:{' '}
+            <select
+              class="rgb-orientation-select"
+              value={settings.thumbSize}
+              onChange={(event) => updateSettings({ thumbSize: (event.currentTarget as HTMLSelectElement).value as ThumbSize })}
+            >
+              {THUMB_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+        </p>
         <h3>Gender implications</h3>
         <p class="muted">
           Which tags imply a female, male or trans person. They decide the orientation filter (Show: straight / gay / trans)
@@ -396,8 +409,18 @@ export function SettingsPage({ tagCounts, auth, api }: { tagCounts: TagCounts; a
 
       <section class="panel">
         <h2>Interface</h2>
-        <p><a href="/">Use RedGifs' interface</a></p>
-        <p class="muted">RedGifs' own pages are untouched outside /booru.</p>
+        <p>
+          <label class="rgb-filter-check">
+            <input
+              type="checkbox"
+              checked={settings.openOnRedgifs}
+              onChange={(event) => updateSettings({ openOnRedgifs: (event.currentTarget as HTMLInputElement).checked })}
+            />
+            <span>Open the booru at RedGifs addresses</span>
+          </label>
+          <span class="muted">redgifs.com, /watch/…, /users/… and /niches/… open here. Login and upload pages stay RedGifs'.</span>
+        </p>
+        <p><a href={classicUrl('/')}>Use RedGifs' interface</a></p>
       </section>
     </div>
   );

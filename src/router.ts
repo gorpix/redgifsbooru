@@ -170,22 +170,56 @@ export function hrefFor(route: Route): string {
   }
 }
 
+/** Query flag that tells the script to leave a RedGifs page alone (RedGifs' own interface). */
+export const CLASSIC_PARAM = 'rgbclassic';
+
+/** Adds the classic flag to a path, as `?rgbclassic` or `&rgbclassic` when it already has a query. */
+export function classicUrl(path: string): string {
+  const hash = path.indexOf('#');
+  const base = hash === -1 ? path : path.slice(0, hash);
+  const tail = hash === -1 ? '' : path.slice(hash);
+  return `${base}${base.includes('?') ? '&' : '?'}${CLASSIC_PARAM}${tail}`;
+}
+
 /** The matching page in RedGifs' own interface, for the "Use RedGifs' interface" link. */
 export function redgifsUrlFor(route: Route): string {
   switch (route.name) {
-    case 'post': return `/watch/${encodeURIComponent(route.id)}`;
-    case 'user': return `/users/${encodeURIComponent(route.user)}`;
-    case 'pool': return `/niches/${encodeURIComponent(route.id)}`;
-    case 'pools': return '/niches';
+    case 'post': return classicUrl(`/watch/${encodeURIComponent(route.id)}`);
+    case 'user': return classicUrl(`/users/${encodeURIComponent(route.user)}`);
+    case 'pool': return classicUrl(`/niches/${encodeURIComponent(route.id)}`);
+    case 'pools': return classicUrl('/niches');
     // Account pages have no stable RedGifs counterpart that we know of: the home page.
-    case 'favorites':
-    case 'feed':
-    case 'following':
-    case 'sets':
-    case 'set':
-      return '/';
-    default: return '/';
+    default: return classicUrl('/');
   }
+}
+
+/**
+ * The booru page that stands in for a RedGifs address, or null when the address stays RedGifs'
+ * (login, upload, settings, explore ...).
+ */
+export function booruUrlForRedgifs(pathname: string, search: string): string | null {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/') return hrefFor({ name: 'posts', tags: '', page: 1 });
+  const watch = /^\/watch\/([A-Za-z0-9]+)$/.exec(path);
+  if (watch) return hrefFor({ name: 'post', id: watch[1].toLowerCase(), q: '', page: 1, src: '' });
+  const user = /^\/users\/([^/]+)$/.exec(path);
+  if (user) {
+    const name = decode(user[1]).trim();
+    return name ? hrefFor({ name: 'user', user: name, tags: '', page: 1 }) : null;
+  }
+  if (path === '/niches') return hrefFor({ name: 'pools', page: 1 });
+  const niche = /^\/niches\/([^/]+)$/.exec(path);
+  if (niche) {
+    const id = decode(niche[1]).trim();
+    return id ? hrefFor({ name: 'pool', id, tags: '', page: 1 }) : null;
+  }
+  if (path === '/browse') {
+    // RedGifs' tags are comma-separated display names ("Big Tits,Blonde"); the booru uses spaced terms.
+    const raw = new URLSearchParams(search).get('tags') ?? '';
+    const tags = raw.split(',').map((t) => normalizeTag(t)).filter(Boolean).map(toTagTerm).join(' ');
+    return hrefFor({ name: 'posts', tags, page: 1 });
+  }
+  return null;
 }
 
 /**

@@ -87,18 +87,18 @@ button:hover { background: #962531; }
 }
 
 .thumb-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.thumb { width: 150px; }
+.thumb { width: var(--thumb, 150px); }
 .thumb > a {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 150px;
-  height: 150px;
+  width: var(--thumb, 150px);
+  height: var(--thumb, 150px);
   background: var(--panel);
   border: 1px solid var(--accent);
   overflow: hidden;
 }
-.thumb img { max-width: 150px; max-height: 150px; object-fit: contain; display: block; }
+.thumb img { max-width: var(--thumb, 150px); max-height: var(--thumb, 150px); object-fit: contain; display: block; }
 .thumb-stats {
   display: flex;
   justify-content: space-between;

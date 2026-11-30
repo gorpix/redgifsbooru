@@ -28,7 +28,7 @@ describe('settings', () => {
     expect(getSettings(fakeStorage({ 'rgb:settings': '{"showRelatedBelow":"yes"}' })).showRelatedBelow).toBe(false);
   });
   it('returns defaults for empty, garbage or blocked storage', () => {
-    const defaults = { postsPerPage: 75, blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any' };
+    const defaults = { postsPerPage: 75, blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium' };
     expect(getSettings(fakeStorage())).toEqual(defaults);
     expect(getSettings(fakeStorage({ 'rgb:settings': '{oops' }))).toEqual(defaults);
     expect(getSettings(fakeStorage({ 'rgb:settings': '[1,2]' }))).toEqual(defaults);
@@ -45,11 +45,19 @@ describe('settings', () => {
     expect('hideUngendered' in stale).toBe(false);
   });
 
+  it('keeps a valid thumbSize and falls back to medium otherwise', () => {
+    expect(getSettings(fakeStorage({ 'rgb:settings': '{"thumbSize":"large"}' })).thumbSize).toBe('large');
+    expect(getSettings(fakeStorage({ 'rgb:settings': '{"thumbSize":"small"}' })).thumbSize).toBe('small');
+    expect(getSettings(fakeStorage({ 'rgb:settings': '{"thumbSize":"huge"}' })).thumbSize).toBe('medium');
+    expect(getSettings(fakeStorage({ 'rgb:settings': '{"thumbSize":3}' })).thumbSize).toBe('medium');
+    expect(updateSettings({ thumbSize: 'small' }, fakeStorage()).thumbSize).toBe('small');
+  });
+
   it('merges patches and persists', () => {
     const storage = fakeStorage();
-    expect(updateSettings({ blacklistEnabled: false }, storage)).toEqual({ postsPerPage: 75, blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any' });
+    expect(updateSettings({ blacklistEnabled: false }, storage)).toEqual({ postsPerPage: 75, blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium' });
     updateSettings({ postsPerPage: 50 }, storage);
-    expect(getSettings(storage)).toEqual({ postsPerPage: 50, blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any' });
+    expect(getSettings(storage)).toEqual({ postsPerPage: 50, blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium' });
     expect(JSON.parse(storage.data.get('rgb:settings')!)).toEqual(getSettings(storage));
   });
 

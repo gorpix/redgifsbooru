@@ -26,7 +26,6 @@ import {
   filterRelated,
   groupTagsByCategory,
   isSplitLayout,
-  keyAction,
   locateNeighbour,
   pickUnknownCounts,
   postTitle,
@@ -45,6 +44,7 @@ import {
   withoutPost,
 } from './postPageHelpers';
 import { parseQuery } from '../search/query';
+import { useShortcutContext } from './shortcuts';
 import { useAccount, useAccountToggle, useAuthState, useEnsureLoaded } from './account';
 import { LOGIN_URL, setMembership, setNameProblem } from './accountHelpers';
 import { FollowButton } from './FollowButton';
@@ -227,25 +227,16 @@ function NavBar({ route, router, pipeline }: { route: PostRoute; router: Router;
     }
   };
 
-  // Keys. The handler reads the latest `go` through a ref so the listener is added once.
-  const goRef = useRef(go);
-  goRef.current = go;
-  useEffect(() => {
-    if (!hasQuery) return;
-    const onKey = (event: KeyboardEvent) => {
-      const action = keyAction(event);
-      if (!action) return;
-      event.preventDefault();
-      void goRef.current(action === 'prev' ? -1 : 1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [hasQuery]);
+  // Keys (a / d / Escape): the shared handler runs these through the page's shortcut context.
+  const gridHref = hrefFor(gridRouteFor(sourceFromSrc(route.src), route.q, route.page));
+  const available = (dir: Dir) => hasQuery && resolveSync(dir, route, fillerId) !== 'none' && !emptyDirs.includes(dir);
+  useShortcutContext({
+    prev: available(-1) ? () => { void go(-1); } : undefined,
+    next: available(1) ? () => { void go(1); } : undefined,
+    back: hasQuery ? gridHref : undefined,
+  });
 
   if (!hasQuery) return null;
-
-  /** The grid page the post came from. */
-  const gridHref = hrefFor(gridRouteFor(sourceFromSrc(route.src), route.q, route.page));
 
   // Synchronous answers from remembered pages give real links (open in new tab etc.).
   const side = (dir: Dir, label: string) => {
@@ -542,6 +533,7 @@ function FavoriteOption({ id }: { id: string }) {
   const account = useAccount();
   useEnsureLoaded(account?.likes ?? null);
   const fav = useAccountToggle(account?.likes ?? null, id, 'favorite');
+  useShortcutContext({ favorite: account ? () => { void fav.toggle(); } : undefined });
   if (!account) return null;
   return (
     <li>

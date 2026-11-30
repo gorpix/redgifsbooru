@@ -1,4 +1,5 @@
 import { Component, type ComponentChildren } from 'preact';
+import { classicUrl } from '../router';
 import { SETTINGS_KEY } from '../store/settings';
 
 /** A readable one-line message for anything that can be thrown. */
@@ -40,7 +41,7 @@ export function showFatalError(mount: HTMLElement, error: unknown): void {
   reset.textContent = 'Reset settings';
   reset.onclick = () => resetSettings();
   const link = document.createElement('a');
-  link.href = '/';
+  link.href = classicUrl('/');
   link.textContent = "Use RedGifs' interface";
   panel.append(h, note, reload, reset, link);
   mount.append(panel);
@@ -53,7 +54,7 @@ export function ErrorPanel({ error }: { error: unknown }) {
       <p>{RESET_NOTE}</p>
       <button type="button" onClick={() => location.reload()}>Reload</button>
       <button type="button" onClick={() => resetSettings()}>Reset settings</button>
-      <a href="/">Use RedGifs' interface</a>
+      <a href={classicUrl('/')}>Use RedGifs' interface</a>
     </div>
   );
 }

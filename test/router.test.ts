@@ -92,9 +92,9 @@ describe('hrefFor', () => {
 
 describe('redgifsUrlFor', () => {
   it('links posts to /watch and everything else to /', () => {
-    expect(redgifsUrlFor({ name: 'post', id: 'abc', q: '', page: 1, src: '' })).toBe('/watch/abc');
-    expect(redgifsUrlFor({ name: 'posts', tags: 'x', page: 2 })).toBe('/');
-    expect(redgifsUrlFor({ name: 'settings' })).toBe('/');
+    expect(redgifsUrlFor({ name: 'post', id: 'abc', q: '', page: 1, src: '' })).toBe('/watch/abc?rgbclassic');
+    expect(redgifsUrlFor({ name: 'posts', tags: 'x', page: 2 })).toBe('/?rgbclassic');
+    expect(redgifsUrlFor({ name: 'settings' })).toBe('/?rgbclassic');
   });
 });
 

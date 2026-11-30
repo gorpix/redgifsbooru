@@ -9,7 +9,9 @@ import { createTransport } from './api/http';
 import { RequestQueue } from './api/queue';
 import { TagCounts } from './api/tagCounts';
 import { TokenManager } from './api/token';
-import { Router, isBooruPath } from './router';
+import { decideEntry, readClassicFlag, writeClassicFlag } from './entry';
+import { registerBooruMenu, registerClassicMenu } from './menu';
+import { Router } from './router';
 import { createFollowsStore, createLikesStore } from './store/account';
 import { getSettings, subscribeSettings } from './store/settings';
 import { takeOver } from './takeover';
@@ -22,7 +24,25 @@ import { ErrorBoundary, showFatalError } from './ui/ErrorBoundary';
 const REQUEST_LOG_MAX = 200;
 
 async function main(): Promise<void> {
-  if (!isBooruPath(location.pathname)) return;
+  const entry = decideEntry({
+    pathname: location.pathname,
+    search: location.search,
+    hash: location.hash,
+    classicFlag: readClassicFlag(),
+    openOnRedgifs: getSettings().openOnRedgifs,
+  });
+  if (entry.kind === 'classic' || entry.kind === 'none') {
+    if (entry.kind === 'classic') {
+      if (entry.setFlag) writeClassicFlag(true);
+      // Before RedGifs' own scripts run, so they never see the flag param.
+      if (entry.cleanUrl) history.replaceState(null, '', entry.cleanUrl);
+    }
+    registerClassicMenu();
+    return;
+  }
+  writeClassicFlag(false);
+  // A RedGifs address: swap the URL first so the router and takeover see the booru path.
+  if (entry.kind === 'redirect') history.replaceState(null, '', entry.to);
 
   // Must run first and synchronously, while the document is still loading.
   const { mount, report } = takeOver(css + '\n' + browseCss, 'RedGIFsbooru');
@@ -98,6 +118,7 @@ async function start(mount: HTMLElement, debug: boolean): Promise<void> {
   const follows = createFollowsStore(api.account, auth);
   const router = new Router();
   router.interceptLinks();
+  registerBooruMenu(() => router.route);
   const tagCounts = new TagCounts(api, localStorage);
   render(<ErrorBoundary><App api={api} router={router} tagCounts={tagCounts} auth={auth} likes={likes} follows={follows} /></ErrorBoundary>, mount);
 }

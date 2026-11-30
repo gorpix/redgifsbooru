@@ -1,5 +1,6 @@
 import { hrefFor } from '../router';
 import { paginatorItems } from './pagination';
+import { useShortcutContext } from './shortcuts';
 
 interface Props {
   /** Search for the default (posts) links; ignored when `href` is given. */
@@ -15,6 +16,7 @@ export function Paginator({ tags = '', href: pageHref, current, knownPages, last
   const href = pageHref ?? ((page: number) => hrefFor({ name: 'posts', tags, page }));
   const items = paginatorItems(current, knownPages, lastPage);
   const nextDisabled = lastPage !== null && current >= lastPage;
+  useShortcutContext({ prev: current > 1 ? href(current - 1) : undefined, next: nextDisabled ? undefined : href(current + 1) });
   return (
     <nav class="paginator" aria-label="Pages">
       {current > 1 ? <a href={href(current - 1)} rel="prev">« Previous</a> : <span class="disabled">« Previous</span>}
