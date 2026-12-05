@@ -58,10 +58,30 @@ function memoryStorage() {
 }
 
 function filler(stream: Stream, extra: Partial<FillerOptions> = {}) {
-  return new PageFiller({ key: 'k', fetchPage: stream.fetchPage, check, ...extra });
+  return new PageFiller({ key: 'k', fetchPage: stream.fetchPage, check, pageSize: 75, ...extra });
 }
 
 describe('PageFiller', () => {
+  it('keeps the profiles of the creators of the kept posts, merged over scanned server pages', async () => {
+    const user = (username: string, followers: number) => ({ username, followers });
+    const fetchPage = async (sp: number): Promise<StreamPage> => ({
+      gifs: Array.from({ length: 100 }, (_, i) => ({ id: `p${sp}-${i}`, userName: i === 0 ? 'Ann' : i === 2 ? 'bob' : 'zed' }) as Gif),
+      pages: 2,
+      users: sp === 1 ? [user('Ann', 1), user('zed', 2), user('nobody', 3)] : [user('BOB', 4)],
+    });
+    const state = await new PageFiller({ key: 'u', fetchPage, check, pageSize: 150 }).fill(1, noop);
+    expect(state.users.ann).toMatchObject({ followers: 1 });
+    expect(state.users.zed).toMatchObject({ followers: 2 });
+    expect(state.users.bob).toMatchObject({ followers: 4 }); // from the second server page, matched case-insensitively
+    expect(state.users.nobody).toBeUndefined(); // no kept post by that creator
+    expect(Object.keys(state.users).sort()).toEqual(['ann', 'bob', 'zed']);
+  });
+
+  it('has an empty users record when the stream sends none', async () => {
+    const state = await filler(makeStream()).fill(1, noop);
+    expect(state.users).toEqual({});
+  });
+
   it('fills page 1 with exactly the first 75 matches', async () => {
     const s = makeStream();
     const state = await filler(s).fill(1, noop);
@@ -154,7 +174,7 @@ describe('PageFiller', () => {
   });
 
   it('a stream with no matches at all is one empty page', async () => {
-    const f = new PageFiller({ key: 'k', fetchPage: makeStream().fetchPage, check: () => 'no' });
+    const f = new PageFiller({ key: 'k', fetchPage: makeStream().fetchPage, check: () => 'no', pageSize: 75 });
     const state = await f.fill(1, noop);
     expect(state.posts).toEqual([]);
     expect(state.endReached).toBe(true);
@@ -240,7 +260,7 @@ describe('PageFiller', () => {
     const s = makeStream();
     const ac = new AbortController();
     const f = new PageFiller({
-      key: 'k',
+      key: 'k', pageSize: 75,
       check,
       fetchPage: async (sp) => {
         const res = await s.fetchPage(sp);
@@ -267,7 +287,7 @@ describe('PageFiller', () => {
     let failOnce = true;
     const boom = new Error('boom');
     const f = new PageFiller({
-      key: 'k',
+      key: 'k', pageSize: 75,
       check,
       fetchPage: async (sp) => {
         if (sp === 2 && failOnce) { failOnce = false; throw boom; }

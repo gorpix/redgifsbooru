@@ -4,6 +4,7 @@ An e621-style booru front end for RedGifs, as a userscript. It opens at RedGifs'
 
 ## Changelog
 
+- **0.9.3**: Creators with several posts on a page get a frame (follow and block buttons, profile stats), packed beside the single posts in gapless columns; max columns (7 / 9 / full width) and posts-per-page settings, also in a sidebar Display panel; touch-and-glide video previews on phones; wheel scrolling for long creator frames; redesigned header and themed dropdowns and checkboxes.
 - **0.8.0**: Opens at RedGifs' own addresses ("Use RedGifs' interface" keeps a tab on RedGifs); keyboard shortcuts (press `?`); thumbnail size setting; phone layout.
 - **0.7.1**: Show filter as a dropdown; video previews on hover; explained empty pages with a show-anyway option; works with userscript managers that only provide GM.xmlHttpRequest (Firefox for Android); crash screen with settings reset; other extensions' styles are no longer removed.
 - **0.6.9**: Chrome fix: pages no longer stay gray (render-blocking stylesheets), and RedGifs' own login refresh is blocked so it cannot clash with the booru's.
@@ -19,13 +20,14 @@ An e621-style booru front end for RedGifs, as a userscript. It opens at RedGifs'
 - Opens at RedGifs' own addresses (redgifs.com, /watch/…, /users/…); a Settings checkbox and the Tampermonkey menu switch back to RedGifs' interface.
 - Numbered pages of exact-tag search results.
 - Keyboard shortcuts: `/` search, `a`/`d` or arrows for previous/next page or post, `f` favourite, `Esc` back to the grid, `?` help.
-- Thumbnail sizes, and a layout for phones.
+- Creators with several posts on a page are grouped into one frame, with follow and block buttons.
+- Thumbnail size, max columns and posts per page, set from the sidebar; a layout for phones with touch previews.
 - e621-style search syntax (see below).
 - Tag sidebar sorted from most to least common, with counts (estimated within a search).
 - Post page with player, categorized tags, and related posts.
 - Tag wiki, creator pages, pools (RedGifs niches), and popular feeds.
 - Tag aliases and merges, both built in and user-defined.
-- Blacklist, with import from RedGIFS-X settings or your RedGifs blocked tags.
+- Blacklist (tags, or whole creators with `user:name`), with import from RedGIFS-X settings or your RedGifs blocked tags.
 - Filters for untagged posts and a Show: any / straight / gay / trans choice.
 - RedGifs account (log in on RedGifs once): favourites, follows, sets, and a feed of followed creators. The login token is never stored.
 - Gentle on RedGifs' API: a request budget shared across tabs, and cached responses.

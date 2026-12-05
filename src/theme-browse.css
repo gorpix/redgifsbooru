@@ -85,6 +85,36 @@
 .rgb-account a { padding: 2px 8px; border: 1px solid var(--accent); background: var(--panel); }
 .rgb-account a.error { color: #ff9a9a; }
 
+/* Wide screens (the sidebar sits beside the posts, > 800px): a two-line name left of the two nav bars,
+   the account at the end of the first bar, no separate title bar. Narrower: the title bar as before.
+   Layout.tsx renders both; these rules show one. */
+.rgb-brand, .rgb-nav-account, .rgb-main-link { display: none; }
+@media (min-width: 801px) {
+  .rgb-top { display: flex; align-items: stretch; background: var(--panel); border-bottom: 1px solid var(--accent); }
+  .rgb-top > .rgb-header { display: none; }
+  .rgb-brand, .rgb-brand:visited { display: flex; align-items: center; padding: 0 14px; font-size: 1.55em; font-weight: bold; line-height: 1; color: var(--text); background: var(--header); border-right: 1px solid var(--accent); }
+  .rgb-brand:hover { text-decoration: none; }
+  .rgb-bars { flex: 1; min-width: 0; }
+  .rgb-bars > .rgb-subnav { border-bottom: 0; }
+  .rgb-nav-account { display: flex; align-items: center; margin-left: auto; padding: 2px 0; }
+
+  /* The RedGifs link moves from the second bar to the right end of the page title line. */
+  .rgb-page:has(.rgb-main-link) .rgb-subnav .rgb-redgifs { display: none; }
+  .rgb-main-link { display: block; height: 0; text-align: right; }
+  .rgb-main-link a { display: inline-block; padding-top: 3px; font-size: 0.9em; }
+  .rgb-main:has(> .rgb-main-link) > .rgb-title { padding-right: 13em; }
+
+  /* Listing pages: every row of the main column (title, notes, grid, paginator) is exactly as wide as
+     the thumbnail columns that fit (at most --max-cols), centred, so the title starts at the grid's
+     left edge and the RedGifs link ends at its right edge. round() snaps the width to whole columns. */
+  .rgb-main:has(> .rgb-split, > .thumb-grid.rgb-listing) { container-type: inline-size; }
+  .rgb-main:has(> .rgb-split, > .thumb-grid.rgb-listing) > * {
+    width: calc(min(round(down, 100cqw + 6px, var(--thumb, 150px) + 6px), var(--max-cols, 6) * (var(--thumb, 150px) + 6px)) - 6px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
 /* The thumbnail's heart: top-right over the image, shown on hover (or focus); filled and always shown when liked. */
 .thumb { position: relative; }
 .thumb-fav {
@@ -149,11 +179,22 @@
    the text sits in its own block so wrapped lines align with the first line. */
 /* gap matches the panels' 8px left inset, so box-to-text equals border-to-box */
 .rgb-filter-check { display: flex; align-items: center; gap: 8px; }
-.rgb-filter-check > input[type='checkbox'] { flex: none; margin: 0; }
+/* translateY: the text's letters sit ~1px below the middle of its line box (Verdana's x-height band),
+   so a geometrically centred box looks high. */
+.rgb-filter-check > input[type='checkbox'] { flex: none; margin: 0; transform: translateY(1px); }
+/* Sidebar: the box at the right end of the row, its right edge on the dropdowns' right edge (both rows
+   end 8px inside the panel). */
+.rgb-sidebar .rgb-filter-check { justify-content: space-between; }
+.rgb-sidebar .rgb-filter-check { align-items: flex-start; }
+/* The "(N hidden here)" note always on its own line under the label text. */
+.rgb-sidebar .rgb-filter-check .muted { display: block; }
+/* Centred on the first line of text (line-height 1.4em, box 13px), not on the whole label when the
+   "N hidden here" note wraps to a second line. */
+.rgb-sidebar .rgb-filter-check > input[type='checkbox'] { order: 1; margin-top: calc((1.4em - 13px) / 2); }
 .rgb-orientation { padding-left: 8px; }
 
 /* Orientation dropdown ("Show: [any]"): compact, inset like .rgb-filter-check */
-.rgb-orientation-select { font-size: 0.9em; padding: 0 2px; margin: 0; max-width: 100%; }
+.rgb-orientation-select { font-size: 0.9em; padding: 1px 20px 1px 4px; margin: 0; max-width: 100%; }
 
 /* Hover preview: the video fills the thumbnail box like the image; the heart (.thumb-fav) stays above it */
 .thumb > a { position: relative; }
@@ -198,11 +239,16 @@
   .rgb-main { order: 1; flex: none; width: 100%; }
   .rgb-sidebar section { margin-bottom: 0; }
   input[type='text'] { padding: 8px 8px; font-size: 16px; }
+  /* The search button stays square next to the taller phone text field (16px line + 8px padding). */
+  .rgb-search-go, .rgb-sidebar .rgb-search-go { width: calc(1.4 * 16px + 18px); }
 
   /* Grid: equal columns that fill the width (small 4, medium 3, large 2). */
   .thumb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .thumbs-small .thumb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .thumbs-large .thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rgb-split-frames { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .thumbs-small .rgb-split-frames { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .thumbs-large .rgb-split-frames { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .thumb { width: auto; min-width: 0; }
   .thumb > a { width: 100%; height: auto; aspect-ratio: 1; }
   .thumb img { max-width: 100%; max-height: 100%; }
@@ -223,3 +269,102 @@
 
   .rgb-settings, .rgb-error { max-width: 100%; }
 }
+
+/* ---- creator groups ---- */
+/* A masonry with no vertical gaps inside a column. Wide (6+ columns): left, --sc columns of singles
+   (.rgb-split-singles). Right (.rgb-split-right): the frames (PostGrid packs them into rows of --fc
+   columns, full rows first, then the partial rows right-aligned, fewest free columns first), and under
+   them --fc columns of singles (.rgb-split-under). A frame column that is free in a row is free in all
+   later rows, so its singles start at the top of the first such row (negative margin-top pulls them up
+   into the free cells). PostGrid deals the singles to the column that ends highest, so the columns may
+   end at different heights. Narrow (phones): the same, with all columns being frame columns and no left
+   side. Same column size and gap everywhere, so all columns line up. */
+.rgb-split { --rgb-gap: 6px; display: flex; gap: var(--rgb-gap); align-items: flex-start; margin-bottom: var(--rgb-gap); }
+/* Desktop listings: at most --max-cols thumbnails wide (set on .rgb-page: 6 / 8 / 10, or 999 for full
+   width), columns centred between the sidebar and the window's right edge. The split and the plain
+   grid get the same width and centring (PostGrid measures the split's width for its column count). */
+@media (min-width: 641px) {
+  .rgb-split, .thumb-grid.rgb-listing { max-width: calc(var(--max-cols, 6) * var(--thumb, 150px) + (var(--max-cols, 6) - 1) * 6px); margin-left: auto; margin-right: auto; }
+  .rgb-split { justify-content: center; }
+  .thumb-grid.rgb-listing { display: grid; grid-template-columns: repeat(auto-fill, var(--thumb, 150px)); justify-content: center; }
+}
+@media (max-width: 640px) { .rgb-split { --rgb-gap: 4px; } }
+.rgb-split-frames { display: grid; grid-template-columns: repeat(var(--fc, 4), var(--thumb, 150px)); gap: var(--rgb-gap); grid-auto-flow: row; flex: 0 0 auto; min-width: 0; padding-top: 2px; }
+/* padding-top: the frames' 2px border ring is drawn outside their box; this puts its top level with the
+   top border of the thumbnails beside the frames. */
+.rgb-split-singles { display: flex; gap: var(--rgb-gap); align-items: flex-start; flex: 0 0 auto; }
+.rgb-split-right { display: flex; flex-direction: column; gap: var(--rgb-gap); flex: 0 0 auto; }
+.rgb-split-under { display: flex; gap: var(--rgb-gap); align-items: flex-start; }
+/* One column of singles (equal-height cells), as wide as a thumbnail. */
+.rgb-mcol { display: flex; flex-direction: column; gap: var(--rgb-gap); width: var(--thumb, 150px); flex: 0 0 var(--thumb, 150px); min-width: 0; }
+/* A little extra space under each single so neighbouring posts read apart. Part of the cell's height,
+   so the masonry (which measures one cell) spaces the columns by it too. */
+.rgb-mcol > .thumb, .thumb-grid.rgb-listing > .thumb { padding-bottom: 2px; }
+/* Phones: the frames grid has equal 1fr columns over the full width, so the columns of singles
+   (the same count, no left side) are equal flex columns that line up with them. */
+@media (max-width: 640px) {
+  .rgb-split-frames { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .thumbs-small .rgb-split-frames { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .thumbs-large .rgb-split-frames { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rgb-split-right { flex: 1 1 auto; width: 100%; min-width: 0; }
+  .rgb-split-under { width: 100%; }
+  .rgb-mcol { flex: 1 1 0; width: auto; min-width: 0; }
+  .rgb-mcol .thumb { width: auto; min-width: 0; }
+  .rgb-mcol .thumb > a { width: 100%; height: auto; aspect-ratio: 1; }
+  .rgb-mcol .thumb img { max-width: 100%; max-height: 100%; }
+}
+/* No horizontal padding or border: the frame's thumbnails get exactly the grid's column widths (same
+   size in every frame, on the same columns as the thumbnails below). The border is a box-shadow drawn
+   into the gap between cells, which takes no layout space. */
+.rgb-creator-row { --frame: #3e0f17; align-self: stretch; display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; background: var(--frame); padding: 4px 0 3px; box-shadow: 0 0 0 1px var(--frame), 0 0 0 2px #86212c; transition: background-color 0.12s, box-shadow 0.12s; }
+/* Darker while the pointer is anywhere over the frame. */
+.rgb-creator-row:hover { --frame: #2b080c; }
+/* The header must not widen the frame: width 0 + min-width 100% makes the grid span set the width. */
+/* Two lines at most: [avatar name ✓ ... Follow Blacklist] / [stats]; long text is cut with an ellipsis. */
+.rgb-creator-head { width: 0; min-width: 100%; padding: 0 4px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; margin-bottom: 6px; }
+/* min-height = avatar size, so frames without an avatar are as tall as those with one */
+.rgb-creator-id { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 24px; }
+.rgb-creator-id > a { font-weight: bold; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgb-creator-avatar { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; flex: 0 0 auto; }
+.rgb-creator-actions { grid-row: 1; grid-column: 2; display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+.rgb-creator-actions .rgb-mini, .rgb-creator-actions .rgb-follow .rgb-mini { margin: 0; padding: 1px 7px; font-size: 0.85em; line-height: 18px; min-width: 24px; }
+/* The heart glyph reads small at the label size. */
+.rgb-creator-actions .rgb-follow .rgb-mini { font-size: calc(0.85em + 1px); }
+.rgb-mini.on { background: #962531; }
+.rgb-creator-stats { grid-row: 2; grid-column: 1 / -1; font-size: 0.9em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Stats: full labels, or short ones (vid / flw) once the full text overflows (class set by PostGrid). */
+.rgb-creator-stats .short { display: none; }
+.rgb-creator-stats.compact .full { display: none; }
+.rgb-creator-stats.compact .short { display: inline; }
+/* Wide frames (3+ columns): everything on one line [avatar name ✓ | stats ... | ♡ Block]. PostGrid adds
+   `wrap` to a wide frame whose one-line header doesn't fit, which restores the two-row header. */
+.rgb-creator-row.wide .rgb-creator-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+.rgb-creator-row.wide .rgb-creator-id { grid-row: 1; grid-column: 1; }
+.rgb-creator-row.wide .rgb-creator-stats { grid-row: 1; grid-column: 2; padding-left: 6px; text-align: left; }
+.rgb-creator-row.wide .rgb-creator-actions { grid-row: 1; grid-column: 3; }
+.rgb-creator-row.wide.wrap .rgb-creator-head { grid-template-columns: minmax(0, 1fr) auto; }
+.rgb-creator-row.wide.wrap .rgb-creator-id { grid-row: 1; grid-column: 1; }
+.rgb-creator-row.wide.wrap .rgb-creator-actions { grid-row: 1; grid-column: 2; }
+.rgb-creator-row.wide.wrap .rgb-creator-stats { grid-row: 2; grid-column: 1 / -1; padding-left: 0; }
+/* --span = columns the frame spans (= its post count unless it scrolls): each thumbnail is one column wide. */
+/* (frames keep their natural size: no widening, no description box; the description is the name's tooltip) */
+.rgb-creator-strip { display: flex; flex-wrap: nowrap; gap: var(--rgb-gap, 6px); margin-top: auto; }
+.rgb-creator-strip .thumb { flex: 0 0 calc((100% - (var(--span, 1) - 1) * var(--rgb-gap, 6px)) / var(--span, 1)); min-width: 0; width: auto; }
+.rgb-creator-strip .thumb > a { width: 100%; height: auto; aspect-ratio: 1; }
+.rgb-creator-strip .thumb img { max-width: 100%; max-height: 100%; }
+/* More posts than columns: fixed-size thumbnails, scrolled sideways. */
+.rgb-creator-row.scroll .rgb-creator-strip { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+.rgb-creator-row.scroll .rgb-creator-strip .thumb { flex: 0 0 var(--thumb, 150px); width: var(--thumb, 150px); }
+.rgb-creator-row.scroll .rgb-creator-strip .thumb > a { width: var(--thumb, 150px); height: var(--thumb, 150px); aspect-ratio: auto; }
+.rgb-creator-row.scroll .rgb-creator-strip .thumb img { max-width: var(--thumb, 150px); max-height: var(--thumb, 150px); }
+
+/* ---- display panel ---- */
+/* Label column of fixed width, so the three dropdowns start at the same x and share one width. */
+.rgb-sidebar .rgb-orientation { margin: 4px 0; padding-right: 8px; }
+/* Same space above the first row (under the heading) as below the last one. */
+.rgb-sidebar h2 + .rgb-orientation { margin-top: 8px; }
+/* A dropdown row under a checkbox row (Filters: Show): as far below the checkbox text as that text is
+   below the heading. */
+.rgb-sidebar p:has(> .rgb-filter-check) + .rgb-orientation { margin-top: 8px; }
+.rgb-sidebar .rgb-orientation label { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); align-items: center; gap: 6px; font-size: 0.9em; }
+.rgb-sidebar .rgb-orientation-select { width: 100%; font-size: 1em; }

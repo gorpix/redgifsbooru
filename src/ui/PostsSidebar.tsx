@@ -107,7 +107,8 @@ export function TagList({ posts, query, queryText, tagCounts, canonical, index, 
           {rows.map((row) => (
             <li key={row.key} class={inQuery.has(row.key) ? 'in-query' : ''}>
               <a class="wiki" href={wiki(row.key)} title="Tag wiki">?</a>
-              <a class="op" href={searchHref(addTagToQuery(queryText, row.key))} title="Add to search">+</a>
+              {/* With nothing searched, "add to search" would be the same as the tag's own link. */}
+              {queryText.trim() !== '' && <a class="op" href={searchHref(addTagToQuery(queryText, row.key))} title="Add to search">+</a>}
               <a class="op" href={searchHref(excludeTagFromQuery(queryText, row.key))} title="Exclude from search">–</a>
               <a class="name" href={searchHref(row.term)} title={`Posts here with this tag: ${pageCounts.get(row.key) ?? 0}`}>{row.label}</a>
               <span
@@ -203,7 +204,7 @@ export function BlacklistPanel({ rules, enabled, hidden }: { rules: BlacklistRul
                   title={off ? 'Paused; click to apply again' : 'Click to pause this rule'}
                   onClick={() => toggle(rule.key)}
                 >
-                  {rule.mode === 'partial' ? '*' : ''}{rule.value.replace(/ /g, '_')}
+                  {rule.mode === 'user' ? 'user:' : rule.mode === 'partial' ? '*' : ''}{rule.value.replace(/ /g, '_')}
                 </button>
               </li>
             );

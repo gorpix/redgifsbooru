@@ -138,7 +138,7 @@ describe('pageSortAlias', () => {
 });
 
 const state = (patch: Partial<FillState>): FillState => ({
-  page: 1, posts: [], pageSize: 75, phase: 'filling', serverPagesScanned: 0, rejected: {},
+  page: 1, posts: [], pageSize: 75, phase: 'filling', serverPagesScanned: 0, rejected: {}, users: {},
   endReached: false, lastPage: null, knownPages: 1, ...patch,
 });
 

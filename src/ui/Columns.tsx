@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { RedgifsApi } from '../api/client';
 import type { TagCounts } from '../api/tagCounts';
-import type { Route, Router } from '../router';
+import { redgifsUrlFor, type Route, type Router } from '../router';
 import { RateLimitBanner } from './RateLimitBanner';
 import { SearchBox } from './SearchBox';
 
@@ -33,6 +33,9 @@ export function Columns({ api, router, tagCounts, route, searchBox, searchTitle 
       </aside>
       <main class="rgb-main">
         <RateLimitBanner api={api} />
+        {/* Wide screens: the RedGifs link sits at the right end of the title line, over the grid's right
+            edge (zero-height row; the nav bar's copy is hidden there). */}
+        <div class="rgb-main-link"><a class="rgb-redgifs" href={redgifsUrlFor(route)}>Use RedGifs' interface</a></div>
         {children}
       </main>
     </div>

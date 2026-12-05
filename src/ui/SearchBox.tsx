@@ -191,7 +191,12 @@ export function SearchBox({ api, router, tagCounts, initial, submitHref, placeho
           </ul>
         )}
       </div>
-      <button type="submit">Search</button>
+      <button type="submit" class="rgb-search-go" aria-label="Search" title="Search">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <circle cx="6.5" cy="6.5" r="4.75" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M10 10l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
     </form>
   );
 }

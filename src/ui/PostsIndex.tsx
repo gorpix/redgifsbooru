@@ -7,6 +7,7 @@ import { useAuthState } from './account';
 import { gateNotice } from './accountHelpers';
 import { Columns } from './Columns';
 import { PostGrid, usePostGrid } from './PostGrid';
+import { DisplayPanel } from './DisplayOptions';
 import { BlacklistPanel, FiltersPanel, SavedSearches, TagList } from './PostsSidebar';
 import { ScopedSidebar } from './ScopedSidebar';
 import { matchRate } from './postsHelpers';
@@ -28,7 +29,7 @@ export function PostsIndex({ api, router, tagCounts, route }: Props) {
   const notice = wantsFav ? gateNotice(gate, 'favorites') : null;
   const pipeline = useSearchPipeline(route.tags, { api, enabled: !notice });
   const { query, queryText, mergeIndex, settings, allRules } = pipeline;
-  const grid = usePostGrid(pipeline, route.page);
+  const grid = usePostGrid(pipeline, route.page, true);
   const { state, posts } = grid;
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function PostsIndex({ api, router, tagCounts, route }: Props) {
       <SavedSearches query={query} />
       <TagList posts={posts} query={query} queryText={queryText} tagCounts={tagCounts} canonical={pipeline.canonical} index={mergeIndex} streamTotals={pipeline.streamTotals()} rate={state ? matchRate(state) : undefined} settled={state?.phase === 'done' || state?.phase === 'paused'} />
       <FiltersPanel rejected={state ? state.rejected : null} />
+      <DisplayPanel />
       <BlacklistPanel rules={allRules} enabled={settings.blacklistEnabled} hidden={state ? (state.rejected.blacklist ?? 0) : null} />
     </>
   );
@@ -53,7 +55,7 @@ export function PostsIndex({ api, router, tagCounts, route }: Props) {
       <h1 class="rgb-title">{queryText ? `Posts: ${queryText}` : 'Posts'}</h1>
       {notice
         ? <div class="rgb-notice"><p>{notice}</p></div>
-        : <PostGrid grid={grid} tags={route.tags} />}
+        : <PostGrid grid={grid} tags={route.tags} groupCreators />}
     </Columns>
   );
 }

@@ -22,6 +22,8 @@ import { SetsPage } from './SetsPage';
 import { SettingsPage } from './SettingsPage';
 import { ShortcutHelp } from './ShortcutHelp';
 import { useShortcuts } from './shortcuts';
+import { installTouchPreview } from './touchPreview';
+import { installWheelScroll } from './wheelScroll';
 import { WikiIndex, WikiPage } from './WikiPage';
 
 const SITE = 'RedGIFsbooru';
@@ -73,6 +75,10 @@ export function App({ api, router, tagCounts, auth, likes, follows }: Props) {
   const [route, setRoute] = useState<Route>(router.route);
   const [helpOpen, setHelpOpen] = useState(false);
   useShortcuts(router, { open: helpOpen, setOpen: setHelpOpen });
+
+  // Touch devices: hold a finger on a thumbnail to preview it (no-op without touch input).
+  useEffect(() => installTouchPreview(), []);
+  useEffect(() => installWheelScroll(), []);
 
   useEffect(() => {
     setRoute(router.route);

@@ -1,5 +1,5 @@
 // Combines several server streams (one per tag combination) into one stream for the PageFiller.
-import type { Gif } from '../api/types';
+import type { Gif, User } from '../api/types';
 import type { FetchStreamPage, StreamPage } from './filler';
 import type { ServerOrder } from './query';
 
@@ -22,6 +22,7 @@ export function combineStreams(fetchers: FetchStreamPage[], order: ServerOrder):
 
     const results = await Promise.all(active.map((i) => fetchers[i](page, signal)));
     const lists: Gif[][] = [];
+    const users: User[] = [];
     results.forEach((res, k) => {
       const i = active[k];
       if (typeof res.pages === 'number' && Number.isFinite(res.pages)) {
@@ -30,6 +31,7 @@ export function combineStreams(fetchers: FetchStreamPage[], order: ServerOrder):
       }
       if (res.gifs.length === 0) endsAt[i] = Math.min(endsAt[i], page);
       lists.push(res.gifs);
+      if (res.users) users.push(...res.users);
     });
 
     let all = lists.flat();
@@ -45,6 +47,6 @@ export function combineStreams(fetchers: FetchStreamPage[], order: ServerOrder):
       seen.add(g.id);
       return true;
     });
-    return { gifs, pages: maxPages };
+    return { gifs, pages: maxPages, users };
   };
 }

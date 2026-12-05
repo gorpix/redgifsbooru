@@ -2,9 +2,10 @@
 // walked in order; items that pass `check` are placed into booru pages of `pageSize`.
 // Page n starts exactly where page n-1's last match was taken.
 
-import type { Gif } from '../api/types';
+import type { Gif, User } from '../api/types';
 
-export interface StreamPage { gifs: Gif[]; pages: number } // pages = server page count
+/** pages = server page count; users = creator profiles that came with the response, if any. */
+export interface StreamPage { gifs: Gif[]; pages: number; users?: User[] }
 export type FetchStreamPage = (serverPage: number, signal: AbortSignal) => Promise<StreamPage>;
 /** null = keep; otherwise a reason string, tallied in FillState.rejected. */
 export type Check = (gif: Gif) => string | null;
@@ -19,6 +20,8 @@ export interface FillState {
   seekingPage?: number;
   serverPagesScanned: number;
   rejected: Record<string, number>;
+  /** Profiles of the creators of `posts`, keyed by lowercased username (only those the server sent). */
+  users: Record<string, User>;
   endReached: boolean;
   lastPage: number | null;
   knownPages: number;
@@ -89,12 +92,14 @@ export class PageFiller {
    * instance, so dedupe against those is best-effort (ids seen only in this instance).
    */
   private readonly seen = new Map<string, number>();
+  /** Profiles from every scanned server page, keyed by lowercased username. */
+  private readonly profiles = new Map<string, User>();
 
   constructor(options: FillerOptions) {
     this.key = options.key;
     this.fetchPage = options.fetchPage;
     this.check = options.check;
-    this.pageSize = options.pageSize ?? 75;
+    this.pageSize = options.pageSize ?? 60;
     this.maxRun = options.maxServerPagesPerRun ?? 20;
     this.maxServerPage = options.maxServerPage ?? 100;
     this.storage = options.storage ?? null;
@@ -158,6 +163,9 @@ export class PageFiller {
       if (ctx.signal?.aborted) throw abortError(ctx.signal);
       ctx.scanned++;
       if (typeof res.pages === 'number' && Number.isFinite(res.pages)) this.serverPages = res.pages;
+      for (const user of res.users ?? []) {
+        if (user && typeof user.username === 'string') this.profiles.set(user.username.toLowerCase(), user);
+      }
       if (res.gifs.length === 0) return this.endStream(p);
 
       for (let i = p.cursor.index; i < res.gifs.length; i++) {
@@ -204,6 +212,7 @@ export class PageFiller {
       phase,
       serverPagesScanned: ctx.scanned,
       rejected: { ...rejected },
+      users: this.usersOf(posts),
       endReached: this.lastPage !== null,
       lastPage: this.lastPage,
       knownPages: this.starts.length,
@@ -211,6 +220,17 @@ export class PageFiller {
     if (seekingPage !== undefined) state.seekingPage = seekingPage;
     if (phase === 'error') state.error = error;
     return state;
+  }
+
+  /** The known profiles of the posts' creators (keeps the state small). */
+  private usersOf(posts: Gif[]): Record<string, User> {
+    const users: Record<string, User> = {};
+    for (const gif of posts) {
+      const key = typeof gif.userName === 'string' ? gif.userName.toLowerCase() : '';
+      const user = key ? this.profiles.get(key) : undefined;
+      if (user) users[key] = user;
+    }
+    return users;
   }
 
   private load(): void {

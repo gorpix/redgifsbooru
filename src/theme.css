@@ -11,6 +11,9 @@
 
 * { box-sizing: border-box; }
 
+/* Always keep the scrollbar's space: a layout change near the bottom of the window would otherwise
+   show / hide the scrollbar, change the width and the number of columns, and so on (flicker). */
+html { overflow-y: scroll; }
 html, body {
   margin: 0;
   padding: 0;
@@ -59,6 +62,64 @@ p { margin: 0 0 0.8em; }
 .rgb-sidebar section > h2 + *, .panel > h2 + * { margin-top: 8px; }
 .rgb-sidebar section > *:last-child, .panel > *:last-child { margin-bottom: 8px; }
 
+/* Native widgets (open dropdown lists, scrollbars, checkboxes) in their dark variants. */
+html { color-scheme: dark; }
+/* Dropdowns in the site's palette, like the text fields. The closed box is drawn here (the native look
+   is turned off and an arrow in the link colour drawn instead); the open list follows `option` colours
+   on desktop Chrome / Firefox, while phones show their own system picker. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23f2b8bf'/%3E%3C/svg%3E") no-repeat right 6px center;
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  padding: 2px 20px 2px 6px;
+  font: inherit;
+  cursor: pointer;
+}
+select:hover, select:focus-visible { border-color: #962531; outline: none; }
+option { background: var(--panel); color: var(--text); }
+/* Browsers with customizable dropdowns (Chrome 135+): the open list is ours too, with a dark green
+   highlight instead of the system blue. Others keep the native list. */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  /* The customizable dropdown lays its content out as a flex row: centre the text vertically. */
+  select { align-items: center; }
+  ::picker(select) { background: var(--panel); border: 1px solid var(--accent); padding: 2px 0; }
+  option { padding: 2px 8px; }
+  option::checkmark { display: none; }
+  option:checked { background: var(--header); }
+  option:hover, option:focus-visible { background: #175a32; color: #fff; outline: none; }
+}
+/* Checkboxes drawn in the palette (the dark native ones looked disabled). */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  background: var(--bg);
+  border: 1px solid var(--link);
+  cursor: pointer;
+}
+input[type='checkbox']:hover { border-color: #fff; }
+input[type='checkbox']:checked { background: #962531; }
+input[type='checkbox']:checked::before {
+  content: '';
+  width: 7px;
+  height: 4px;
+  margin-top: -2px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg);
+}
+input[type='checkbox']:focus-visible { outline: 1px solid var(--link); outline-offset: 1px; }
+input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
 input[type='text'] {
   width: 100%;
   background: var(--bg);
@@ -149,7 +210,19 @@ button.link-btn:hover { background: none; text-decoration: underline; }
 .rgb-sidebar h2 .muted { font-weight: normal; }
 
 .rgb-title { font-size: 1.1em; margin: 0 0 6px; word-break: break-word; }
-.rgb-search { display: block; }
+/* Text field with a square magnifier button joined to its right edge (borders overlap by 1px). */
+.rgb-search { display: flex; align-items: stretch; }
+.rgb-search > .rgb-ac { flex: 1 1 auto; min-width: 0; }
+.rgb-search-go, .rgb-sidebar .rgb-search-go {
+  flex: none;
+  margin: 0 0 0 -1px;
+  padding: 0;
+  /* Square: as wide as the text field is tall (one 1.4em line + 4px padding top and bottom + 1px borders). */
+  width: calc(1.4em + 10px);
+  display: grid;
+  place-items: center;
+}
+.rgb-search-go svg { display: block; }
 .rgb-ac { position: relative; }
 .rgb-ac-list {
   position: absolute;
@@ -271,3 +344,8 @@ button.link-btn:hover { background: none; text-decoration: underline; }
 .rgb-error { max-width: 640px; margin: 24px auto; padding-bottom: 8px; }
 .rgb-error h2 { word-break: break-word; }
 .rgb-error button { margin-right: 8px; }
+
+/* Touch: a long press on a thumbnail previews it, so no text selection / link callout */
+@media (hover: none) {
+  .thumb > a, .thumb img { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+}

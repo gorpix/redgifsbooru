@@ -34,7 +34,7 @@ import { getBlacklistText, getPausedKeys, subscribeBlacklist } from '../store/bl
 import { getImplicationText, subscribeImplications } from '../store/implications';
 import { getMergeText, subscribeMerges } from '../store/merges';
 import { defaultStorage } from '../store/storage';
-import { getSettings, subscribeSettings, type Settings } from '../store/settings';
+import { getSettings, pageSizeFor, subscribeSettings, type Settings } from '../store/settings';
 import { getFiller, type FillerEntry } from './fillers';
 import { useFollowedNames } from './account';
 import { useSubscription } from './hooks';
@@ -177,7 +177,7 @@ export function buildFillerEntry({ api, id, query, rules, mergeIndex, pageSize, 
           totals[streamIndex] = r.total;
           searchTotals.set(id, totals);
         }
-        return { gifs: r.gifs, pages: source.kind === 'liked' || source.kind === 'set' ? streamPages(r.pages, r.gifs.length) : r.pages };
+        return { gifs: r.gifs, users: r.users, pages: source.kind === 'liked' || source.kind === 'set' ? streamPages(r.pages, r.gifs.length) : r.pages };
       }));
   const now = () => Date.now() / 1000;
   return getFiller(id, () => new PageFiller({
@@ -270,7 +270,8 @@ export function useSearchPipeline(
     () => filtersOff ? [] : activeRules(allRules, settings.blacklistEnabled, getPausedKeys()),
     [allRules, settings.blacklistEnabled, blacklistVersion, filtersOff],
   );
-  const pageSize = settings.postsPerPage;
+  // The page size is part of the filler id (pipelineFillerId), so changing either setting refills.
+  const pageSize = useMemo(() => pageSizeFor(settings), [settings.maxColumns, settings.pageRows]);
   const implicationVersion = useSubscription(subscribeImplications);
   const implications = useMemo<ImplicationMap | undefined>(
     () => (!filtersOff && settings.orientation !== 'any' ? buildImplicationMap(BUILTIN_IMPLICATIONS, parseImplicationText(getImplicationText())) : undefined),

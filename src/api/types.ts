@@ -36,6 +36,11 @@ export interface User {
   username: string;
   name?: string | null;
   verified?: boolean;
+  profileImageUrl?: string | null;
+  followers?: number;
+  gifs?: number;
+  publishedGifs?: number;
+  views?: number;
   [key: string]: unknown;
 }
 

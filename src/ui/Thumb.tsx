@@ -6,6 +6,7 @@ import { hrefFor, type PostSrc } from '../router';
 import { useAccount, useAccountToggle } from './account';
 import { LOGIN_URL } from './accountHelpers';
 import { canHoverPreview, previewSrc, schedulePreview } from './hoverPreview';
+import { registerTouchPreview } from './touchPreview';
 import { formatCount, formatDuration, tagToken } from './format';
 
 export function scoreColor(score: number): string {
@@ -69,10 +70,19 @@ export function Thumb({ gif, q = '', page = 1, src: postSrc = '', action }: Thum
     });
   };
   useEffect(() => stopPreview, []);
+  const link = useRef<HTMLAnchorElement>(null);
+  // Touch hold-to-preview (see touchPreview.ts) starts the video through this.
+  useEffect(() => {
+    if (!videoSrc || !link.current) return;
+    return registerTouchPreview(link.current, () => {
+      setPlaying(true);
+      return () => setPlaying(false);
+    });
+  }, [videoSrc]);
   return (
     <article class="thumb">
-      <a href={hrefFor({ name: 'post', id: gif.id, q, page, src: postSrc })} style={gif.avgColor ? { background: gif.avgColor } : undefined} onMouseEnter={startPreview} onMouseLeave={stopPreview}>
-        {src && <img src={src} loading="lazy" alt={tags} title={title} />}
+      <a ref={link} href={hrefFor({ name: 'post', id: gif.id, q, page, src: postSrc })} style={gif.avgColor ? { background: gif.avgColor } : undefined} onMouseEnter={startPreview} onMouseLeave={stopPreview}>
+        {src && <img src={src} draggable={false} loading="lazy" alt={tags} title={title} />}
         {playing && videoSrc && <video class="thumb-preview" src={videoSrc} muted loop autoplay playsInline preload="none" />}
       </a>
       <FavoriteHeart id={gif.id} />

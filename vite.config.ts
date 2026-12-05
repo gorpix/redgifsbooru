@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => ({
       userscript: {
         name: 'RedGIFSbooru',
         namespace: 'https://github.com/redgifsbooru',
-        version: '0.8.0',
+        version: '0.9.3',
         description: 'An e621-style booru for RedGifs. Opens at RedGifs addresses; RedGifs\' own interface stays one click away.',
         author: 'RedGIFsbooru',
         license: 'GPL-3.0-or-later',

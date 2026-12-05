@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getBlacklistText, getPausedKeys, setBlacklistText, setPausedKeys, subscribeBlacklist } from '../src/store/blacklist';
 import { getSavedSearches, removeSavedSearch, saveSearch, subscribeSaved } from '../src/store/saved';
 import { MAX_SEEN, isSeen, markSeen, mergeSeen, subscribeSeen } from '../src/store/seen';
-import { getSettings, subscribeSettings, updateSettings } from '../src/store/settings';
+import { getSettings, pageSizeFor, subscribeSettings, updateSettings } from '../src/store/settings';
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -28,11 +28,11 @@ describe('settings', () => {
     expect(getSettings(fakeStorage({ 'rgb:settings': '{"showRelatedBelow":"yes"}' })).showRelatedBelow).toBe(false);
   });
   it('returns defaults for empty, garbage or blocked storage', () => {
-    const defaults = { postsPerPage: 75, blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium' };
+    const defaults = { maxColumns: 7, pageRows: 'plus2', blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true };
     expect(getSettings(fakeStorage())).toEqual(defaults);
     expect(getSettings(fakeStorage({ 'rgb:settings': '{oops' }))).toEqual(defaults);
     expect(getSettings(fakeStorage({ 'rgb:settings': '[1,2]' }))).toEqual(defaults);
-    expect(getSettings(fakeStorage({ 'rgb:settings': JSON.stringify({ postsPerPage: 'x', blacklistEnabled: 1 }) }))).toEqual(defaults);
+    expect(getSettings(fakeStorage({ 'rgb:settings': JSON.stringify({ maxColumns: 'x', blacklistEnabled: 1 }) }))).toEqual(defaults);
     expect(getSettings(throwing)).toEqual(defaults);
     expect(getSettings(null)).toEqual(defaults);
   });
@@ -45,6 +45,12 @@ describe('settings', () => {
     expect('hideUngendered' in stale).toBe(false);
   });
 
+  it('defaults groupByCreator on and keeps a boolean', () => {
+    expect(getSettings(fakeStorage()).groupByCreator).toBe(true);
+    expect(getSettings(fakeStorage({ 'rgb:settings': '{"groupByCreator":false}' })).groupByCreator).toBe(false);
+    expect(getSettings(fakeStorage({ 'rgb:settings': '{"groupByCreator":"no"}' })).groupByCreator).toBe(true);
+  });
+
   it('keeps a valid thumbSize and falls back to medium otherwise', () => {
     expect(getSettings(fakeStorage({ 'rgb:settings': '{"thumbSize":"large"}' })).thumbSize).toBe('large');
     expect(getSettings(fakeStorage({ 'rgb:settings': '{"thumbSize":"small"}' })).thumbSize).toBe('small');
@@ -55,23 +61,43 @@ describe('settings', () => {
 
   it('merges patches and persists', () => {
     const storage = fakeStorage();
-    expect(updateSettings({ blacklistEnabled: false }, storage)).toEqual({ postsPerPage: 75, blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium' });
-    updateSettings({ postsPerPage: 50 }, storage);
-    expect(getSettings(storage)).toEqual({ postsPerPage: 50, blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium' });
+    expect(updateSettings({ blacklistEnabled: false }, storage)).toEqual({ maxColumns: 7, pageRows: 'plus2', blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true });
+    updateSettings({ maxColumns: 9 }, storage);
+    expect(getSettings(storage)).toEqual({ maxColumns: 9, pageRows: 'plus2', blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true });
     expect(JSON.parse(storage.data.get('rgb:settings')!)).toEqual(getSettings(storage));
   });
 
+  it('keeps valid maxColumns / pageRows and rejects anything else', () => {
+    const read = (v: object) => getSettings(fakeStorage({ 'rgb:settings': JSON.stringify(v) }));
+    for (const c of [7, 9, 'full']) expect(read({ maxColumns: c }).maxColumns).toBe(c);
+    for (const c of [6, 8, 10, '7', 'Full', null, 0]) expect(read({ maxColumns: c }).maxColumns).toBe(7);
+    for (const r of ['square', 'plus2', 'plus4']) expect(read({ pageRows: r }).pageRows).toBe(r);
+    for (const r of ['plus3', 4, null]) expect(read({ pageRows: r }).pageRows).toBe('plus2');
+    // The old numeric setting is ignored.
+    const legacy = read({ postsPerPage: 40, postsPerPageChosen: true });
+    expect('postsPerPage' in legacy).toBe(false);
+    expect(legacy.maxColumns).toBe(7);
+  });
+
+  it('computes the page size from columns and rows ("full" counts as 10)', () => {
+    expect(pageSizeFor({ maxColumns: 7, pageRows: 'square' })).toBe(49);
+    expect(pageSizeFor({ maxColumns: 7, pageRows: 'plus2' })).toBe(63);
+    expect(pageSizeFor({ maxColumns: 9, pageRows: 'plus4' })).toBe(117);
+    expect(pageSizeFor({ maxColumns: 'full', pageRows: 'plus4' })).toBe(140);
+    expect(pageSizeFor(getSettings(fakeStorage()))).toBe(63);
+  });
+
   it('does not throw when the write fails', () => {
-    expect(() => updateSettings({ postsPerPage: 50 }, throwing)).not.toThrow();
+    expect(() => updateSettings({ maxColumns: 9 }, throwing)).not.toThrow();
   });
 
   it('notifies subscribers in this tab', () => {
     const fn = vi.fn();
     const off = subscribeSettings(fn);
-    updateSettings({ postsPerPage: 50 }, fakeStorage());
+    updateSettings({ maxColumns: 9 }, fakeStorage());
     expect(fn).toHaveBeenCalledTimes(1);
     off();
-    updateSettings({ postsPerPage: 75 }, fakeStorage());
+    updateSettings({ maxColumns: 'full' }, fakeStorage());
     expect(fn).toHaveBeenCalledTimes(1);
   });
 

@@ -24,7 +24,7 @@ interface Props {
 export function PoolPage({ api, router, tagCounts, route }: Props) {
   const id = route.id;
   const pipeline = useSearchPipeline(route.tags, { api, source: { kind: 'niche', id } });
-  const grid = usePostGrid(pipeline, route.page);
+  const grid = usePostGrid(pipeline, route.page, true);
   const niche = useLoad(`niche:${id.toLowerCase()}`, (signal) => api.niche(id, { signal }));
 
   const info = niche.status === 'ok' ? niche.value : null;
@@ -93,7 +93,7 @@ export function PoolPage({ api, router, tagCounts, route }: Props) {
         </div>
       )}
       <h2 class="rgb-section">{pipeline.queryText ? `Posts: ${pipeline.queryText}` : 'Posts'}</h2>
-      <PostGrid grid={grid} tags={route.tags} linkTo={linkTo} src={`niche:${id}`} />
+      <PostGrid grid={grid} tags={route.tags} linkTo={linkTo} src={`niche:${id}`} groupCreators />
     </Columns>
   );
 }

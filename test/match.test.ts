@@ -230,3 +230,25 @@ describe('sortPage', () => {
     expect(ids(unknowns)).toEqual(before);
   });
 });
+
+describe('user: blacklist rules', () => {
+  it('parses user rules case-insensitively and leaves tag rules alone', () => {
+    const rules = parseBlacklist('User: Alice, blonde\n*tit, user:alice');
+    expect(rules).toEqual([
+      { mode: 'user', value: 'alice', key: 'user:alice' },
+      { mode: 'exact', value: 'blonde', key: 'exact:blonde' },
+      { mode: 'partial', value: 'tit', key: 'partial:tit' },
+    ]);
+  });
+
+  it('rejects posts by that creator, ignoring case', () => {
+    const rules = parseBlacklist('user:Alice');
+    expect(checkGif(gif({ userName: 'ALICE' }), parseQuery(''), rules, NOW)).toBe('blacklist');
+    expect(checkGif(gif({ userName: 'alice2' }), parseQuery(''), rules, NOW)).toBeNull();
+  });
+
+  it('does not match a user rule against tags, nor a tag rule against the name', () => {
+    expect(checkGif(gif({ tags: ['alice'] }), parseQuery(''), parseBlacklist('user:alice'), NOW)).toBeNull();
+    expect(checkGif(gif({ userName: 'blonde', tags: [] }), parseQuery(''), parseBlacklist('blonde'), NOW)).toBeNull();
+  });
+});

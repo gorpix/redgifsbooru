@@ -146,12 +146,16 @@ export function takeOver(css: string, title: string): { mount: HTMLElement; repo
   const meta = document.createElement('meta');
   meta.name = 'viewport';
   meta.content = 'width=device-width, initial-scale=1';
+  // The booru is dark by design; Dark Reader (browser extension) would dim its reds further.
+  // This meta tag is Dark Reader's documented opt-out for sites that are already dark.
+  const darkReaderLock = document.createElement('meta');
+  darkReaderLock.name = 'darkreader-lock';
   const titleEl = document.createElement('title');
   titleEl.textContent = title;
   const style = document.createElement('style');
   style.textContent = css;
-  for (const el of [meta, titleEl, style]) el.setAttribute(OWNED_ATTR, '');
-  head.append(cspMeta(), meta, titleEl, style);
+  for (const el of [meta, darkReaderLock, titleEl, style]) el.setAttribute(OWNED_ATTR, '');
+  head.append(cspMeta(), meta, darkReaderLock, titleEl, style);
 
   const mount = document.createElement('div');
   mount.id = 'rgb-app';

@@ -2,7 +2,13 @@
 import { useAccount, useAccountToggle, useEnsureLoaded } from './account';
 import { LOGIN_URL } from './accountHelpers';
 
-export function FollowButton({ name, link = false }: { name: string; /** Render as a text link (post page) instead of a button. */ link?: boolean }) {
+export function FollowButton({ name, link = false, compact = false }: {
+  name: string;
+  /** Render as a text link (post page) instead of a button. */
+  link?: boolean;
+  /** Render as a small heart button (♡ / ♥). */
+  compact?: boolean;
+}) {
   const account = useAccount();
   useEnsureLoaded(account?.follows ?? null);
   const follow = useAccountToggle(account?.follows ?? null, name, 'follow');
@@ -12,11 +18,12 @@ export function FollowButton({ name, link = false }: { name: string; /** Render 
     <span class="rgb-follow">
       <button
         type="button"
-        class={link ? 'link-btn' : undefined}
+        class={compact ? `rgb-mini${follow.on ? ' on' : ''}` : link ? 'link-btn' : undefined}
+        aria-pressed={compact ? follow.on : undefined}
         title={`${label} ${name} on RedGifs`}
         onClick={() => { void follow.toggle(); }}
       >
-        {label}
+        {compact ? (follow.on ? '♥' : '♡') : label}
       </button>
       {follow.note && (
         <span class={`rgb-inline-note ${follow.note.kind}`} role="status">

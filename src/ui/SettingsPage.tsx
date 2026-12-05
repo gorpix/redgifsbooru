@@ -13,10 +13,11 @@ import { getImplicationText, setImplicationText } from '../store/implications';
 import { getCategoryText, setCategoryText } from '../store/categories';
 import { getMergeText, setMergeText } from '../store/merges';
 import { detectRedgifsX, importRedgifsX, type ImportCounts } from '../store/importRedgifsX';
-import { getSettings, subscribeSettings, THUMB_SIZES, updateSettings, type ThumbSize } from '../store/settings';
+import { getSettings, subscribeSettings, updateSettings } from '../store/settings';
 import { defaultStorage } from '../store/storage';
 import type { AuthManager } from '../api/auth';
 import type { RedgifsApi } from '../api/client';
+import { DisplayOptions } from './DisplayOptions';
 import { useAuthState } from './account';
 import { OrientationChoices } from './PostsSidebar';
 import { describeBlockedImport, importBlockedTags } from './accountHelpers';
@@ -159,7 +160,6 @@ export function SettingsPage({ tagCounts, auth, api }: { tagCounts: TagCounts; a
     }
     return [...groups].sort((a, b) => b[1].length - a[1].length).map(([label, tags]) => ({ label, tags: tags.sort() }));
   }, []);
-  const [perPage, setPerPage] = useState<string | null>(null);
 
   const storage = defaultStorage();
   const [found, setFound] = useState(() => detectRedgifsX(storage));
@@ -194,17 +194,16 @@ export function SettingsPage({ tagCounts, auth, api }: { tagCounts: TagCounts; a
           </label>
         </p>
         <OrientationChoices current={settings.orientation} />
-        <p class="rgb-orientation">
-          <label>
-            Thumbnail size:{' '}
-            <select
-              class="rgb-orientation-select"
-              value={settings.thumbSize}
-              onChange={(event) => updateSettings({ thumbSize: (event.currentTarget as HTMLSelectElement).value as ThumbSize })}
-            >
-              {THUMB_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
-            </select>
+        <p>
+          <label class="rgb-filter-check">
+            <input
+              type="checkbox"
+              checked={settings.groupByCreator}
+              onChange={(event) => updateSettings({ groupByCreator: (event.currentTarget as HTMLInputElement).checked })}
+            />
+            <span>Group posts by creator</span>
           </label>
+          <span class="muted"> Creators with several posts on a search page get one row each.</span>
         </p>
         <h3>Gender implications</h3>
         <p class="muted">
@@ -349,24 +348,7 @@ export function SettingsPage({ tagCounts, auth, api }: { tagCounts: TagCounts; a
 
       <section class="panel">
         <h2>Display</h2>
-        <p>
-          <label>
-            Posts per page{' '}
-            <input
-              type="number"
-              min={1}
-              max={500}
-              value={perPage ?? settings.postsPerPage}
-              onInput={(event) => {
-                const raw = (event.currentTarget as HTMLInputElement).value;
-                setPerPage(raw);
-                const n = Number(raw);
-                if (Number.isFinite(n) && n >= 1 && n <= 500) updateSettings({ postsPerPage: Math.round(n) });
-              }}
-              onBlur={() => setPerPage(null)}
-            />
-          </label>
-        </p>
+        <DisplayOptions />
         <p>
           <label>
             <input

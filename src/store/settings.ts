@@ -4,8 +4,21 @@ import { createChannel, defaultStorage, readJson, writeJson, type KeyValueStorag
 export const THUMB_SIZES = ['small', 'medium', 'large'] as const;
 export type ThumbSize = (typeof THUMB_SIZES)[number];
 
+/** Most thumbnails per row on listing grids (7, 9 or 'full'): a number, or 'full' for the whole window width. */
+export const MAX_COLUMNS = [7, 9, 'full'] as const;
+export type MaxColumns = (typeof MAX_COLUMNS)[number];
+
+/** Rows per page relative to the column count: square = C rows, plus2 = C + 2, plus4 = C + 4. */
+export const PAGE_ROWS = ['square', 'plus2', 'plus4'] as const;
+export type PageRows = (typeof PAGE_ROWS)[number];
+
+const EXTRA_ROWS: Record<PageRows, number> = { square: 0, plus2: 2, plus4: 4 };
+
 export interface Settings {
-  postsPerPage: number;
+  /** Thumbnails per row at most; 'full' uses the whole width. */
+  maxColumns: MaxColumns;
+  /** Page size as rows: C x (C + 0 / 2 / 4). */
+  pageRows: PageRows;
   blacklistEnabled: boolean;
   /** Keep the related rows on screen under the media (limits the media height). */
   showRelatedBelow: boolean;
@@ -19,18 +32,29 @@ export interface Settings {
   openOnRedgifs: boolean;
   /** Grid thumbnail size: small 120px, medium 150px, large 200px (2-4 columns on phones). */
   thumbSize: ThumbSize;
+  /** On search grids, a creator with several posts on the page gets one row. */
+  groupByCreator: boolean;
 }
 
 export const SETTINGS_KEY = 'rgb:settings';
-export const DEFAULT_SETTINGS: Settings = { postsPerPage: 75, blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium' };
+export const DEFAULT_SETTINGS: Settings = { maxColumns: 7, pageRows: 'plus2', blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true };
 
 const channel = createChannel([SETTINGS_KEY]);
 
+/** Posts per page. 'full' counts as 10 columns so the page size never depends on the window width
+ * (otherwise the posts on page N would change when the window is resized). */
+export function pageSizeFor(settings: Pick<Settings, 'maxColumns' | 'pageRows'>): number {
+  const c = settings.maxColumns === 'full' ? 10 : settings.maxColumns;
+  return c * (c + EXTRA_ROWS[settings.pageRows]);
+}
+
+const asRecord = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {});
+
 function sanitize(raw: unknown): Settings {
-  const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const per = Number(r.postsPerPage);
+  const r = asRecord(raw);
   return {
-    postsPerPage: Number.isFinite(per) && per >= 1 ? Math.min(500, Math.round(per)) : DEFAULT_SETTINGS.postsPerPage,
+    maxColumns: MAX_COLUMNS.includes(r.maxColumns as MaxColumns) ? (r.maxColumns as MaxColumns) : DEFAULT_SETTINGS.maxColumns,
+    pageRows: PAGE_ROWS.includes(r.pageRows as PageRows) ? (r.pageRows as PageRows) : DEFAULT_SETTINGS.pageRows,
     blacklistEnabled: typeof r.blacklistEnabled === 'boolean' ? r.blacklistEnabled : DEFAULT_SETTINGS.blacklistEnabled,
     showRelatedBelow: typeof r.showRelatedBelow === 'boolean' ? r.showRelatedBelow : DEFAULT_SETTINGS.showRelatedBelow,
     keepLoggedIn: typeof r.keepLoggedIn === 'boolean' ? r.keepLoggedIn : DEFAULT_SETTINGS.keepLoggedIn,
@@ -38,6 +62,7 @@ function sanitize(raw: unknown): Settings {
     orientation: ORIENTATION_CHOICES.includes(r.orientation as OrientationChoice) ? (r.orientation as OrientationChoice) : DEFAULT_SETTINGS.orientation,
     openOnRedgifs: typeof r.openOnRedgifs === 'boolean' ? r.openOnRedgifs : DEFAULT_SETTINGS.openOnRedgifs,
     thumbSize: THUMB_SIZES.includes(r.thumbSize as ThumbSize) ? (r.thumbSize as ThumbSize) : DEFAULT_SETTINGS.thumbSize,
+    groupByCreator: typeof r.groupByCreator === 'boolean' ? r.groupByCreator : DEFAULT_SETTINGS.groupByCreator,
   };
 }
 

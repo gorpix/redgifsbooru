@@ -2,6 +2,7 @@
 // that stay inside the page's scope and counts estimated from the scope's size (no per-tag lookups).
 import type { TagCounts } from '../api/tagCounts';
 import type { PostGridState } from './PostGrid';
+import { DisplayPanel } from './DisplayOptions';
 import { BlacklistPanel, FiltersPanel, TagList } from './PostsSidebar';
 import { hasFilters, matchRate, scopedBaseSize } from './postsHelpers';
 
@@ -34,6 +35,7 @@ export function ScopedSidebar({ grid, tagCounts, searchHref }: Props) {
         scope={{ size }}
       />
       <FiltersPanel rejected={state ? state.rejected : null} />
+      <DisplayPanel />
       <BlacklistPanel rules={allRules} enabled={settings.blacklistEnabled} hidden={state ? (state.rejected.blacklist ?? 0) : null} />
     </>
   );

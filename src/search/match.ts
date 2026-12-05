@@ -6,7 +6,8 @@ import type { MetaFilter, PageSort, Query } from './query';
 import { normalizeTag } from './tags';
 
 export interface BlacklistRule {
-  mode: 'exact' | 'partial';
+  /** `user` matches the creator's name (value is lowercased); the others match tags. */
+  mode: 'exact' | 'partial' | 'user';
   value: string;
   /** `${mode}:${value}` */
   key: string;
@@ -28,6 +29,16 @@ export function parseBlacklist(text: string): BlacklistRule[] {
   const seen = new Set<string>();
   for (const entry of String(text ?? '').split(/[,\n]+/)) {
     let s = entry.trim();
+    const userRule = /^user:s*(.+)$/i.exec(s);
+    if (userRule) {
+      const name = userRule[1].trim().toLowerCase();
+      const key = `user:${name}`;
+      if (name && !seen.has(key)) {
+        seen.add(key);
+        rules.push({ mode: 'user', value: name, key });
+      }
+      continue;
+    }
     let partial = false;
     // Leading `*` means partial; leading `-` is stripped (still exact).
     const lead = /^[-*]+/.exec(s);
@@ -112,7 +123,8 @@ export function checkGif(
   const hits = (mode: 'exact' | 'partial', value: string) =>
     mode === 'exact' ? keySet.has(value) : keys.some((k) => k.includes(value));
 
-  if (blacklist.some((r) => hits(r.mode, r.value))) return 'blacklist';
+  const author = typeof gif.userName === 'string' ? gif.userName.toLowerCase() : '';
+  if (blacklist.some((r) => (r.mode === 'user' ? author === r.value : hits(r.mode, r.value)))) return 'blacklist';
   if (filters?.hideUntagged && keys.length === 0) return 'untagged';
   if (filters?.orientation && filters.orientation !== 'any' && filters.implications && orientationOf(gif, filters.implications, index) !== filters.orientation) {
     return 'orientation';
