@@ -64,6 +64,26 @@ p { margin: 0 0 0.8em; }
 
 /* Native widgets (open dropdown lists, scrollbars, checkboxes) in their dark variants. */
 html { color-scheme: dark; }
+/* Scrollbars in the palette, square like the rest of the site. Chromium: the ::-webkit-scrollbar parts
+   (Chrome ignores them as soon as the standard scrollbar-color is set, and its standard bars are
+   rounded, so that property is only set for Firefox below). */
+::-webkit-scrollbar { width: 14px; height: 14px; background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #9a2a36; border: 2px solid var(--bg); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: #c03a48; }
+::-webkit-scrollbar-corner { background: var(--bg); }
+.rgb-creator-strip::-webkit-scrollbar { height: 10px; }
+/* Arrow buttons only on horizontal bars (one at each end): red triangles, brighter on hover. */
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-button:horizontal:start:decrement,
+::-webkit-scrollbar-button:horizontal:end:increment { display: block; width: 12px; background: var(--bg) no-repeat center / 5px 6px; }
+::-webkit-scrollbar-button:horizontal:start:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 6'%3E%3Cpath d='M5 0v6L0 3z' fill='%239a2a36'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:horizontal:end:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 6'%3E%3Cpath d='M0 0v6l5-3z' fill='%239a2a36'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:horizontal:start:decrement:hover { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 6'%3E%3Cpath d='M5 0v6L0 3z' fill='%23c03a48'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:horizontal:end:increment:hover { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 6'%3E%3Cpath d='M0 0v6l5-3z' fill='%23c03a48'/%3E%3C/svg%3E"); }
+@supports (-moz-appearance: none) {
+  html { scrollbar-color: #9a2a36 var(--bg); }
+  .rgb-creator-strip { scrollbar-width: thin; }
+}
 /* Dropdowns in the site's palette, like the text fields. The closed box is drawn here (the native look
    is turned off and an arrow in the link colour drawn instead); the open list follows `option` colours
    on desktop Chrome / Firefox, while phones show their own system picker. */

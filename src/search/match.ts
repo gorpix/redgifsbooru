@@ -29,7 +29,7 @@ export function parseBlacklist(text: string): BlacklistRule[] {
   const seen = new Set<string>();
   for (const entry of String(text ?? '').split(/[,\n]+/)) {
     let s = entry.trim();
-    const userRule = /^user:s*(.+)$/i.exec(s);
+    const userRule = /^user:\s*(.+)$/i.exec(s);
     if (userRule) {
       const name = userRule[1].trim().toLowerCase();
       const key = `user:${name}`;

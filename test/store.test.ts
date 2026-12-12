@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getBlacklistText, getPausedKeys, setBlacklistText, setPausedKeys, subscribeBlacklist } from '../src/store/blacklist';
 import { getSavedSearches, removeSavedSearch, saveSearch, subscribeSaved } from '../src/store/saved';
 import { MAX_SEEN, isSeen, markSeen, mergeSeen, subscribeSeen } from '../src/store/seen';
-import { getSettings, pageSizeFor, subscribeSettings, updateSettings } from '../src/store/settings';
+import { PLAYER_MODES, getSettings, pageSizeFor, subscribeSettings, updateSettings } from '../src/store/settings';
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -28,7 +28,7 @@ describe('settings', () => {
     expect(getSettings(fakeStorage({ 'rgb:settings': '{"showRelatedBelow":"yes"}' })).showRelatedBelow).toBe(false);
   });
   it('returns defaults for empty, garbage or blocked storage', () => {
-    const defaults = { maxColumns: 7, pageRows: 'plus2', blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true };
+    const defaults = { maxColumns: 7, pageRows: 'plus2', blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true, playerOn: false, playerCols: 0, playerMode: 'order', imageSeconds: 6 };
     expect(getSettings(fakeStorage())).toEqual(defaults);
     expect(getSettings(fakeStorage({ 'rgb:settings': '{oops' }))).toEqual(defaults);
     expect(getSettings(fakeStorage({ 'rgb:settings': '[1,2]' }))).toEqual(defaults);
@@ -59,11 +59,25 @@ describe('settings', () => {
     expect(updateSettings({ thumbSize: 'small' }, fakeStorage()).thumbSize).toBe('small');
   });
 
+  it('sanitizes the player settings', () => {
+    const read = (v: object) => getSettings(fakeStorage({ 'rgb:settings': JSON.stringify(v) }));
+    expect(read({ playerOn: true }).playerOn).toBe(true);
+    expect(read({ playerOn: 'yes' }).playerOn).toBe(false);
+    for (const c of [0, 3, 8]) expect(read({ playerCols: c }).playerCols).toBe(c);
+    for (const c of [-1, 9, 2.5, '3', null]) expect(read({ playerCols: c }).playerCols).toBe(0);
+    for (const m of PLAYER_MODES) expect(read({ playerMode: m }).playerMode).toBe(m);
+    for (const m of ['loop', 3, null]) expect(read({ playerMode: m }).playerMode).toBe('order');
+    for (const s of [2, 6, 30]) expect(read({ imageSeconds: s }).imageSeconds).toBe(s);
+    for (const s of [1, 31, 4.5, '8', null]) expect(read({ imageSeconds: s }).imageSeconds).toBe(6);
+    const storage = fakeStorage();
+    expect(updateSettings({ playerCols: 99, playerMode: 'shuffle', imageSeconds: 10 }, storage)).toMatchObject({ playerCols: 0, playerMode: 'shuffle', imageSeconds: 10 });
+  });
+
   it('merges patches and persists', () => {
     const storage = fakeStorage();
-    expect(updateSettings({ blacklistEnabled: false }, storage)).toEqual({ maxColumns: 7, pageRows: 'plus2', blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true });
+    expect(updateSettings({ blacklistEnabled: false }, storage)).toEqual({ maxColumns: 7, pageRows: 'plus2', blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true, playerOn: false, playerCols: 0, playerMode: 'order', imageSeconds: 6 });
     updateSettings({ maxColumns: 9 }, storage);
-    expect(getSettings(storage)).toEqual({ maxColumns: 9, pageRows: 'plus2', blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true });
+    expect(getSettings(storage)).toEqual({ maxColumns: 9, pageRows: 'plus2', blacklistEnabled: false, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true, playerOn: false, playerCols: 0, playerMode: 'order', imageSeconds: 6 });
     expect(JSON.parse(storage.data.get('rgb:settings')!)).toEqual(getSettings(storage));
   });
 

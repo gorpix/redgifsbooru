@@ -12,7 +12,7 @@ import { getBlacklistText, setBlacklistText } from '../store/blacklist';
 import type { Gif } from '../api/types';
 import { normalizeTag, toTagTerm } from '../search/tags';
 import { addUserAlias } from '../store/aliases';
-import { avatarUrl, creatorDescription, creatorStats, displayOrder, freeColumnStartRows, masonry, orderRows, packFrames, splitCreatorGroups, type PackedFrame } from './creatorGroups';
+import { avatarUrl, creatorDescription, creatorStats, displayOrder, freeColumnStartRows, masonry, orderRows, packFrames, rowsBeside, splitCreatorGroups, type PackedFrame } from './creatorGroups';
 import { rememberPage, runFill } from './fillers';
 import { FollowButton } from './FollowButton';
 import { Paginator } from './Paginator';
@@ -165,6 +165,7 @@ export function PostGrid({ grid, tags, linkTo = postsLink, src = '', thumbAction
   // height (`cellH`); estimates are used until measured.
   const splitRef = useRef<HTMLDivElement>(null);
   const framesRef = useRef<HTMLDivElement>(null);
+  const tailRef = useRef<HTMLDivElement>(null);
   const hasGroups = !!split && split.groups.length > 0;
   const [cols, setCols] = useState(0);
   const [frameH, setFrameH] = useState<number | null>(null);
@@ -207,7 +208,11 @@ export function PostGrid({ grid, tags, linkTo = postsLink, src = '', thumbAction
     setRowTops((c) => (c && c.length === tops.length && c.every((v, i) => Math.abs(v - tops[i]) <= 0.5) ? c : tops));
     // Headers: restore the default, then compact the stats that overflow (short labels), then give the
     // frames whose one-line header still doesn't fit the normal two-row header (`wrap`).
-    const heads = Array.from(frames.querySelectorAll<HTMLElement>('.rgb-creator-row')).map((row) => ({
+    const headRows = [
+      ...Array.from(frames.querySelectorAll<HTMLElement>('.rgb-creator-row')),
+      ...Array.from(tailRef.current?.querySelectorAll<HTMLElement>('.rgb-creator-row') ?? []),
+    ];
+    const heads = headRows.map((row) => ({
       row,
       stats: row.querySelector<HTMLElement>('.rgb-creator-stats'),
       name: row.querySelector<HTMLElement>('.rgb-creator-id > a'),
@@ -243,15 +248,31 @@ export function PostGrid({ grid, tags, linkTo = postsLink, src = '', thumbAction
   const allSingles = split ? split.singles : [];
   // Full rows first, then the rows with free columns (fewest free first), each right-aligned.
   const rows = useMemo(() => orderRows(packed), [packed]);
-  const startRows = useMemo(() => freeColumnStartRows(rows, frameCols), [rows, frameCols]);
+  const rowH = unit.size + 72;
+  // Split mode: frame rows that would sit below the left columns move into a full-width tail. The row
+  // pitch is the measured average (frames grid height / rows rendered), which doesn't depend on which
+  // rows are in the tail, so there is no feedback loop.
+  const pitch = (cellH ?? unit.size + 22) + unit.gap;
+  const rowPitch = frameH !== null && rowTops && rowTops.length > 0 ? (frameH + unit.gap) / rowTops.length : rowH + unit.gap;
+  const keep = singleCols > 0 ? rowsBeside({ rows, frameCols, singleCols, singles: allSingles.length, pitch, rowPitch }) : rows.length;
+  const keptRows = useMemo(() => rows.slice(0, keep), [rows, keep]);
+  const startRows = useMemo(() => freeColumnStartRows(keptRows, frameCols), [keptRows, frameCols]);
+  // The tail's frames, re-packed across all columns (indexes mapped back to the groups).
+  const tailRows = useMemo(() => {
+    const idx = rows.slice(keep).flatMap((r) => r.frames.map((f) => f.index));
+    if (!split || idx.length === 0) return [];
+    return orderRows(packFrames(idx.map((i) => split.groups[i].posts.length), effCols)).map((r) => ({
+      ...r,
+      frames: r.frames.map((f) => ({ ...f, index: idx[f.index] })),
+    }));
+  }, [rows, keep, split, effCols]);
   const thumb = (gif: Gif) => <Thumb key={gif.id} gif={gif} q={tags} page={page} src={src} action={thumbAction?.(gif)} />;
   // Where each masonry column starts, in px from the frames grid's top (the left columns: 0). A frame
   // column starts at the top of its first row with free cells, or below the frames when it has none.
   // Estimates until measured.
-  const rowH = unit.size + 72;
-  const gridH = frameH ?? Math.max(0, rows.length * (rowH + unit.gap) - unit.gap);
+  const gridH = frameH ?? Math.max(0, keptRows.length * (rowH + unit.gap) - unit.gap);
   const block = gridH + unit.gap;
-  const tops = rowTops && rowTops.length === rows.length ? rowTops : rows.map((_, r) => r * (rowH + unit.gap));
+  const tops = rowTops && rowTops.length === keptRows.length ? rowTops : keptRows.map((_, r) => r * (rowH + unit.gap));
   // A column beside a frame below another frame starts at the frame's visible top: its border is a 2px
   // ring drawn outside the box (box-shadow in .rgb-creator-row), so 2px above the row's top. In the first
   // row everything (left columns, frames, free columns) starts at 0.
@@ -259,9 +280,8 @@ export function PostGrid({ grid, tags, linkTo = postsLink, src = '', thumbAction
   const frameStarts = startRows.map((s) => (s === null ? block : s === 0 ? 0 : (tops[s] ?? block + FRAME_RING) - FRAME_RING));
   const startsKey = frameStarts.join(',');
   const columns = useMemo(() => {
-    const pitch = (cellH ?? unit.size + 22) + unit.gap;
     return masonry(allSingles.length, [...Array<number>(singleCols).fill(0), ...frameStarts], pitch);
-  }, [allSingles.length, singleCols, startsKey, cellH, unit]);
+  }, [allSingles.length, singleCols, startsKey, pitch]);
   const column = (indexes: number[], i: number) => {
     // A frame column that starts above the frames' bottom is pulled up into its free cells.
     const start = i >= singleCols ? frameStarts[i - singleCols] : undefined;
@@ -357,15 +377,22 @@ export function PostGrid({ grid, tags, linkTo = postsLink, src = '', thumbAction
         </p>
       )}
       {split && split.groups.length > 0 ? (
+        <>
         <div class={singleCols > 0 ? 'rgb-split side' : 'rgb-split'} ref={splitRef} style={{ '--fc': frameCols, '--sc': singleCols }}>
           {singleCols > 0 && <div class="rgb-split-singles">{columns.slice(0, singleCols).map(column)}</div>}
           <div class="rgb-split-right">
             <div class="rgb-split-frames" ref={framesRef}>
-              {rows.flatMap((r, ri) => r.frames.map((f, fi) => renderFrame(f, ri, fi === 0 && r.free > 0 ? r.free + 1 : undefined)))}
+              {keptRows.flatMap((r, ri) => r.frames.map((f, fi) => renderFrame(f, ri, fi === 0 && r.free > 0 ? r.free + 1 : undefined)))}
             </div>
             <div class="rgb-split-under">{columns.slice(singleCols).map((c, i) => column(c, singleCols + i))}</div>
           </div>
         </div>
+        {tailRows.length > 0 && (
+          <div class="rgb-split-tail" ref={tailRef} style={{ '--tc': effCols }}>
+            {tailRows.flatMap((r, ri) => r.frames.map((f) => renderFrame(f, ri)))}
+          </div>
+        )}
+        </>
       ) : (
         <div class="thumb-grid rgb-listing">{posts.map(thumb)}</div>
       )}

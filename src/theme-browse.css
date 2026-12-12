@@ -99,8 +99,9 @@
   .rgb-nav-account { display: flex; align-items: center; margin-left: auto; padding: 2px 0; }
 
   /* The RedGifs link moves from the second bar to the right end of the page title line. */
-  .rgb-page:has(.rgb-main-link) .rgb-subnav .rgb-redgifs { display: none; }
-  .rgb-main-link { display: block; height: 0; text-align: right; }
+  /* Only on pages with a title line (the post page has none: the link would sit on the media). */
+  .rgb-page:has(.rgb-main > .rgb-title) .rgb-subnav .rgb-redgifs { display: none; }
+  .rgb-main:has(> .rgb-title) > .rgb-main-link { display: block; height: 0; text-align: right; }
   .rgb-main-link a { display: inline-block; padding-top: 3px; font-size: 0.9em; }
   .rgb-main:has(> .rgb-main-link) > .rgb-title { padding-right: 13em; }
 
@@ -135,6 +136,26 @@
 .thumb:hover .thumb-fav, .thumb-fav:focus-visible { opacity: 1; }
 .thumb-fav.on { opacity: 1; color: #ff5c78; }
 .thumb-fav:hover { background: rgba(122, 26, 34, 0.9); }
+/* "+ queue": top-left, same look as the heart; always shown (as a check mark) once queued. */
+.thumb-queue {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  margin: 0;
+  padding: 0 6px;
+  line-height: 1.5;
+  font-size: 1.1em;
+  background: rgba(26, 6, 8, 0.72);
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  color: var(--text);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.thumb:hover .thumb-queue, .thumb-queue:focus-visible { opacity: 1; }
+.thumb-queue.on { opacity: 1; color: var(--link); }
+.thumb-queue:hover { background: #962531; }
+@media (hover: none) { .thumb-queue { opacity: 0.85; } }
 @media (hover: none) { .thumb-fav { opacity: 0.85; } }
 .thumb-note {
   position: absolute;
@@ -199,7 +220,7 @@
 /* Hover preview: the video fills the thumbnail box like the image; the heart (.thumb-fav) stays above it */
 .thumb > a { position: relative; }
 .thumb-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: transparent; pointer-events: none; }
-.thumb-fav, .thumb-note { z-index: 2; }
+.thumb-fav, .thumb-queue, .thumb-note { z-index: 2; }
 
 .rgb-filters-off { padding-left: 8px; }
 
@@ -284,7 +305,7 @@
    width), columns centred between the sidebar and the window's right edge. The split and the plain
    grid get the same width and centring (PostGrid measures the split's width for its column count). */
 @media (min-width: 641px) {
-  .rgb-split, .thumb-grid.rgb-listing { max-width: calc(var(--max-cols, 6) * var(--thumb, 150px) + (var(--max-cols, 6) - 1) * 6px); margin-left: auto; margin-right: auto; }
+  .rgb-split, .rgb-split-tail, .thumb-grid.rgb-listing { max-width: calc(var(--max-cols, 6) * var(--thumb, 150px) + (var(--max-cols, 6) - 1) * 6px); margin-left: auto; margin-right: auto; }
   .rgb-split { justify-content: center; }
   .thumb-grid.rgb-listing { display: grid; grid-template-columns: repeat(auto-fill, var(--thumb, 150px)); justify-content: center; }
 }
@@ -295,6 +316,10 @@
 .rgb-split-singles { display: flex; gap: var(--rgb-gap); align-items: flex-start; flex: 0 0 auto; }
 .rgb-split-right { display: flex; flex-direction: column; gap: var(--rgb-gap); flex: 0 0 auto; }
 .rgb-split-under { display: flex; gap: var(--rgb-gap); align-items: flex-start; }
+/* Tail (split mode only): the frame rows that would run below the left singles, packed across all --tc
+   columns under the split so they slide left. Same grid as the frames; the split's margin-bottom is the gap above. */
+.rgb-split-tail { --rgb-gap: 6px; display: grid; grid-template-columns: repeat(var(--tc, 6), var(--thumb, 150px)); gap: var(--rgb-gap); grid-auto-flow: row; justify-content: start; padding-top: 2px; }
+@media (max-width: 640px) { .rgb-split-tail { --rgb-gap: 4px; width: 100%; grid-template-columns: repeat(var(--tc, 3), minmax(0, 1fr)); } }
 /* One column of singles (equal-height cells), as wide as a thumbnail. */
 .rgb-mcol { display: flex; flex-direction: column; gap: var(--rgb-gap); width: var(--thumb, 150px); flex: 0 0 var(--thumb, 150px); min-width: 0; }
 /* A little extra space under each single so neighbouring posts read apart. Part of the cell's height,
@@ -368,3 +393,58 @@
 .rgb-sidebar p:has(> .rgb-filter-check) + .rgb-orientation { margin-top: 8px; }
 .rgb-sidebar .rgb-orientation label { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); align-items: center; gap: 6px; font-size: 0.9em; }
 .rgb-sidebar .rgb-orientation-select { width: 100%; font-size: 1em; }
+
+/* ---- player panel ----
+   Gap scheme: .rgb-columns keeps its 12px padding (the visible gap between the main column and the
+   panel); the panel has margin 12px on its right, mirroring the page edge. The main column shrinks by
+   panel width + 12, which is the helper's panelGap (src/ui/player/usePlayerLayout.ts). */
+.rgb-body { display: flex; align-items: flex-start; }
+.rgb-body-page { flex: 1 1 auto; min-width: 0; }
+.rgb-dock { flex: none; position: sticky; top: 0; height: 100vh; margin: 12px 12px 0 0; box-sizing: border-box; background: var(--panel); border: 1px solid var(--accent); display: flex; flex-direction: column; }
+.rgb-dock h2 { background: var(--header); padding: 4px 8px; border-bottom: 1px solid var(--accent); }
+.rgb-dock h2 .muted { font-weight: normal; margin-left: 8px; }
+.rgb-dock > p { margin: 8px; }
+/* 12px grab area centred on the panel's left border (half of it in the gap beside the panel); the
+   visible part is a 4px line over the border, shown on hover / while dragging. */
+.rgb-dock-handle { position: absolute; left: -7px; top: 0; bottom: 0; width: 12px; cursor: col-resize; touch-action: none; z-index: 1; }
+.rgb-dock-handle::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 4px; }
+.rgb-dock-handle:hover::after, .rgb-dock-handle.dragging::after { background: #962531; }
+@media (max-width: 800px) { .rgb-dock { display: none; } }
+.rgb-dock { text-align: left; overflow: hidden; }
+.rgb-dock .pl-media { flex: none; background: #000; display: flex; align-items: center; justify-content: center; min-height: 60px; }
+.rgb-dock .pl-media video, .rgb-dock .pl-media img { display: block; margin: 0; width: 100%; max-width: 100%; max-height: 60vh; object-fit: contain; background: #000; }
+.rgb-dock .pl-nomedia { padding: 20px 8px; }
+.rgb-dock .pl-controls { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--accent); }
+.rgb-dock .pl-btn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 0; background: var(--header); border: 1px solid var(--accent); color: var(--text); cursor: pointer; }
+.rgb-dock .pl-btn:hover:not(:disabled), .rgb-dock .pl-btn.on { background: #962531; }
+.rgb-dock .pl-btn:disabled { opacity: 0.45; cursor: default; }
+.rgb-dock .pl-links { display: flex; gap: 10px; margin-left: auto; min-width: 0; }
+.rgb-dock .pl-links a { color: var(--link); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgb-dock .pl-listhead { flex: none; display: flex; justify-content: space-between; align-items: center; background: var(--header); padding: 3px 8px; border-bottom: 1px solid var(--accent); font-weight: bold; }
+.rgb-dock .pl-media video, .rgb-dock .pl-media img { cursor: pointer; }
+/* The queue as cards in as many columns as fit (each at least 160px): thumbnail, then the creator's
+   name over the length. Drop markers on the card's left / right edge. */
+.rgb-dock .pl-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; padding: 4px; align-content: start; }
+.rgb-dock .pl-empty { margin: 4px; grid-column: 1 / -1; }
+.rgb-dock .pl-row { display: flex; align-items: center; gap: 8px; padding: 3px; min-width: 0; cursor: pointer; border: 1px solid var(--accent); background: var(--bg); }
+.rgb-dock .pl-row:hover { border-color: #962531; }
+.rgb-dock .pl-row.current { background: var(--header); border-color: #962531; }
+.rgb-dock .pl-row.temp { border-style: dashed; }
+.rgb-dock .pl-row.drop-before { box-shadow: inset 3px 0 0 #c03a48; }
+.rgb-dock .pl-row.drop-after { box-shadow: inset -3px 0 0 #c03a48; }
+.rgb-dock .pl-seekrow { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
+.rgb-dock .pl-time { font-size: 0.9em; font-variant-numeric: tabular-nums; flex: none; }
+.rgb-dock .pl-seek { flex: 1; min-width: 0; margin: 0; height: 14px; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; --p: 0%; }
+.rgb-dock .pl-seek::-webkit-slider-runnable-track { height: 6px; border: 1px solid var(--accent); border-radius: 0; background: linear-gradient(to right, #9a2a36 var(--p), var(--bg) var(--p)); }
+.rgb-dock .pl-seek::-moz-range-track { height: 6px; border: 1px solid var(--accent); border-radius: 0; background: var(--bg); }
+.rgb-dock .pl-seek::-moz-range-progress { height: 6px; background: #9a2a36; border-radius: 0; }
+.rgb-dock .pl-seek::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 10px; height: 14px; margin-top: -5px; border: 0; border-radius: 0; background: #c03a48; }
+.rgb-dock .pl-seek::-moz-range-thumb { width: 10px; height: 14px; border: 0; border-radius: 0; background: #c03a48; }
+.rgb-dock .pl-thumb { flex: none; width: 72px; height: 72px; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; }
+.rgb-dock .pl-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.rgb-dock .pl-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rgb-dock .pl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
+.rgb-dock .pl-dur { font-size: 0.9em; }
+/* "× Remove" as a small text link above the name (no button column, so cards can be narrower). */
+.rgb-dock .pl-remove { align-self: flex-start; margin: 0; padding: 0; font-size: 0.85em; color: var(--muted); }
+.rgb-dock .pl-remove:hover { color: #ff9a9a; }

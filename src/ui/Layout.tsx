@@ -1,12 +1,17 @@
 import type { ComponentChildren } from 'preact';
+import type { RedgifsApi } from '../api/client';
 import { hrefFor, redgifsUrlFor, type Route } from '../router';
 import { getSettings, subscribeSettings } from '../store/settings';
 import { useAuthState } from './account';
 import { useSubscription } from './hooks';
+import { useState } from 'preact/hooks';
+import { PlayerPanel } from './player/PlayerPanel';
+import { usePlayerLayout, useWide } from './player/usePlayerLayout';
 import { accountIndicator, LOGIN_URL } from './accountHelpers';
 
 interface Props {
   route: Route;
+  api: RedgifsApi;
   children: ComponentChildren;
 }
 
@@ -29,12 +34,17 @@ function AccountIndicator() {
   );
 }
 
-export function Layout({ route, children }: Props) {
+export function Layout({ route, api, children }: Props) {
   const postsHref = hrefFor({ name: 'posts', tags: '', page: 1 });
   const { state } = useAuthState();
   const loggedIn = state === 'loggedIn';
   useSubscription(subscribeSettings);
-  const { thumbSize, maxColumns } = getSettings();
+  const { thumbSize, maxColumns, playerOn, playerCols } = getSettings();
+  const wide = useWide();
+  const showPanel = playerOn && wide;
+  const [dragK, setDragK] = useState<number | null>(null);
+  const k = dragK ?? playerCols;
+  const { width, unit } = usePlayerLayout({ shown: showPanel, maxCols: maxColumns === 'full' ? null : maxColumns, k, route });
 
   return (
     <div
@@ -72,7 +82,10 @@ export function Layout({ route, children }: Props) {
       </nav>
       </div>
       </div>
-      {children}
+      <div class={`rgb-body${showPanel ? ' player-on' : ''}`}>
+        <div class="rgb-body-page">{children}</div>
+        {showPanel && <PlayerPanel width={width} k={playerCols} unit={unit} onDrag={setDragK} api={api} />}
+      </div>
     </div>
   );
 }

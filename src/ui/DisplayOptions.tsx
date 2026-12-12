@@ -11,6 +11,12 @@ export function DisplayOptions({ compact = false }: { compact?: boolean }) {
   const help = (text: string) => (compact ? null : <><br /><span class="muted">{text}</span></>);
   return (
     <>
+      <p>
+        <label class="rgb-filter-check">
+          <input type="checkbox" checked={settings.playerOn} onChange={(e) => updateSettings({ playerOn: (e.currentTarget as HTMLInputElement).checked })} />
+          <span>Player</span>
+        </label>
+      </p>
       <p class="rgb-orientation">
         <label>
           Thumbnail size:{' '}

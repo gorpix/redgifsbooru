@@ -142,3 +142,27 @@ export function masonry(count: number, starts: number[], pitch: number): number[
   }
   return columns;
 }
+
+/**
+ * How many packed frame rows stay beside the singles in the split (the rest go to a full-width tail).
+ * Uniform frame row pitch `rowPitch` (row height + gap), single `pitch` (cell height + gap); the singles
+ * are dealt with `masonry` (left columns from 0, frame columns from their free-row tops / below the kept
+ * rows, as in PostGrid). A row is kept while its middle (r * rowPitch + rowPitch / 2) is above the
+ * bottom of the left columns (the max over left columns of start + count * pitch). Iterates from all
+ * rows down until stable; never fewer than 1 row (0 only when there are no rows).
+ */
+export function rowsBeside(o: { rows: PackedRow[]; frameCols: number; singleCols: number; singles: number; pitch: number; rowPitch: number }): number {
+  const { rows, frameCols, singleCols, singles, pitch, rowPitch } = o;
+  let R = rows.length;
+  if (R === 0 || singleCols <= 0) return R;
+  for (;;) {
+    const starts = freeColumnStartRows(rows.slice(0, R), frameCols).map((s) => (s === null ? R : s) * rowPitch);
+    const cols = masonry(singles, [...Array<number>(singleCols).fill(0), ...starts], pitch);
+    const leftBottom = Math.max(...cols.slice(0, singleCols).map((c) => c.length * pitch));
+    let R2 = 0;
+    for (let r = 0; r < R; r++) if (r * rowPitch + rowPitch / 2 < leftBottom) R2++;
+    R2 = Math.max(1, R2);
+    if (R2 >= R) return R;
+    R = R2;
+  }
+}

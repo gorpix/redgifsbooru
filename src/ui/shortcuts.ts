@@ -2,8 +2,12 @@
 // current page can do (set by `useShortcutContext`); `useShortcuts` attaches the one document listener.
 import { useEffect, useRef } from 'preact/hooks';
 import type { Router } from '../router';
+import { addItems, getQueue, isQueued, keepItem, removeItem, selectIndex, setQueue } from '../store/queue';
+import { getSettings, updateSettings } from '../store/settings';
+import { isPanelShown, sendPlayer } from './player/bus';
+import { getHovered } from './player/hovered';
 
-export type ShortcutAction = 'search' | 'prev' | 'next' | 'favorite' | 'back' | 'help' | 'closeHelp' | 'blur';
+export type ShortcutAction = 'search' | 'prev' | 'next' | 'favorite' | 'back' | 'help' | 'closeHelp' | 'blur' | 'player' | 'queue' | 'playerNext' | 'playerPrev';
 
 /** What the current page offers; the mapping returns null for an action that is absent. */
 export interface ShortcutFlags {
@@ -11,6 +15,10 @@ export interface ShortcutFlags {
   next?: boolean;
   favorite?: boolean;
   back?: boolean;
+  /** Player on and a thumbnail hovered: `q` queues it instead of focusing the search. */
+  queue?: boolean;
+  /** Player panel on screen: `n` / `b` drive it. */
+  playerNav?: boolean;
   helpOpen?: boolean;
 }
 
@@ -32,6 +40,9 @@ export const SHORTCUT_HELP: readonly { keys: string; text: string }[] = [
   { keys: 'd or Right', text: 'Next page / next post' },
   { keys: 'f', text: 'Favorite or unfavorite the post' },
   { keys: 'Esc', text: 'Back to the grid (post page); close this help' },
+  { keys: 'p', text: 'Show or hide the player panel' },
+  { keys: 'q', text: 'Add / remove the hovered post in the player queue' },
+  { keys: 'n / b', text: 'Next / previous in the player' },
   { keys: '?', text: 'Show or hide this help' },
 ];
 
@@ -56,15 +67,23 @@ export function shortcutFor(event: KeyEventLike, flags: ShortcutFlags): Shortcut
   if (key === '?') return 'help';
   if (key === 'Escape') return flags.helpOpen ? 'closeHelp' : flags.back ? 'back' : null;
   switch (key.toLowerCase()) {
-    case '/':
     case 'q':
+      if (flags.queue) return 'queue';
       return 'search';
+    case '/':
+      return 'search';
+    case 'n':
+      return flags.playerNav ? 'playerNext' : null;
+    case 'b':
+      return flags.playerNav ? 'playerPrev' : null;
     case 'a':
     case 'arrowleft':
       return flags.prev ? 'prev' : null;
     case 'd':
     case 'arrowright':
       return flags.next ? 'next' : null;
+    case 'p':
+      return 'player';
     case 'f':
       return flags.favorite ? 'favorite' : null;
     default:
@@ -142,6 +161,8 @@ export function useShortcuts(router: Router, help: { open: boolean; setOpen: (op
         next: !!slot('next'),
         favorite: !!slot('favorite'),
         back: !!slot('back'),
+        queue: getSettings().playerOn && !!getHovered(),
+        playerNav: isPanelShown(),
         helpOpen: help.open,
       });
       if (!action) return;
@@ -159,6 +180,29 @@ export function useShortcuts(router: Router, help: { open: boolean; setOpen: (op
         case 'closeHelp':
           event.preventDefault();
           help.setOpen(false);
+          return;
+        case 'player':
+          event.preventDefault();
+          updateSettings({ playerOn: !getSettings().playerOn });
+          return;
+        case 'queue': {
+          event.preventDefault();
+          const gif = getHovered();
+          if (!gif) return;
+          const state = getQueue();
+          if (state.transient === gif.id) { setQueue(keepItem(state, gif.id)); return; }
+          if (isQueued(state, gif.id)) { setQueue(removeItem(state, gif.id)); return; }
+          const next = addItems(state, [gif], 'end').state;
+          setQueue(state.items.length === 0 ? selectIndex(next, 0) : next);
+          return;
+        }
+        case 'playerNext':
+          event.preventDefault();
+          sendPlayer({ type: 'next' });
+          return;
+        case 'playerPrev':
+          event.preventDefault();
+          sendPlayer({ type: 'prev' });
           return;
         case 'favorite':
           event.preventDefault();

@@ -142,7 +142,7 @@ export function App({ api, router, tagCounts, auth, likes, follows }: Props) {
   return (
     <AccountContext.Provider value={account}>
       <LikesLoader likes={likes} />
-      <Layout route={route}>{page}</Layout>
+      <Layout route={route} api={api}>{page}</Layout>
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
     </AccountContext.Provider>
   );

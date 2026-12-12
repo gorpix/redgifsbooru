@@ -121,6 +121,10 @@ describe('shouldIntercept', () => {
     expect(shouldIntercept({ ...click, button: 2 }, good, origin)).toBe(false);
   });
 
+  it('does not route a click whose default was prevented (e.g. a thumbnail that plays in the player)', () => {
+    expect(shouldIntercept({ ...click, defaultPrevented: true }, good, origin)).toBe(false);
+  });
+
   it('is false for target=_blank, download, other origin, non-booru path, bad href', () => {
     expect(shouldIntercept(click, link(good.href, '_blank'), origin)).toBe(false);
     expect(shouldIntercept(click, link(good.href, '', ['download']), origin)).toBe(false);

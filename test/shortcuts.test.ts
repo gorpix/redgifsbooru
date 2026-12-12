@@ -18,6 +18,12 @@ describe('shortcutFor', () => {
     expect(press('?', { shiftKey: true })).toBe('help');
     expect(press('x')).toBeNull();
   });
+  it('p toggles the player, always, but not while typing', () => {
+    expect(press('p')).toBe('player');
+    expect(press('p', {}, {})).toBe('player');
+    expect(press('p', { ctrlKey: true })).toBeNull();
+    expect(shortcutFor({ key: 'p', target: { tagName: 'INPUT' } }, ALL)).toBeNull();
+  });
   it('returns null for absent targets, but search and help always work', () => {
     const none: ShortcutFlags = {};
     expect(press('a', {}, none)).toBeNull();
@@ -62,5 +68,27 @@ describe('shortcutFor', () => {
   it('accepts capital letters from caps lock', () => {
     expect(press('A')).toBe('prev');
     expect(press('Q')).toBe('search');
+  });
+});
+
+describe('player shortcuts', () => {
+  it('q queues the hovered post when flagged, otherwise still focuses the search', () => {
+    expect(press('q', {}, { ...ALL, queue: true })).toBe('queue');
+    expect(press('Q', {}, { queue: true })).toBe('queue');
+    expect(press('q')).toBe('search');
+    expect(press('/', {}, { ...ALL, queue: true })).toBe('search');
+  });
+  it('n / b need the panel on screen', () => {
+    expect(press('n', {}, { playerNav: true })).toBe('playerNext');
+    expect(press('b', {}, { playerNav: true })).toBe('playerPrev');
+    expect(press('n')).toBeNull();
+    expect(press('b', {}, {})).toBeNull();
+  });
+  it('ignore modifiers and text fields', () => {
+    const f = { queue: true, playerNav: true };
+    expect(press('n', { ctrlKey: true }, f)).toBeNull();
+    expect(press('q', { altKey: true }, f)).toBeNull();
+    expect(press('B', { shiftKey: true }, f)).toBeNull();
+    for (const k of ['q', 'n', 'b']) expect(shortcutFor({ key: k, target: { tagName: 'INPUT' } }, f)).toBeNull();
   });
 });

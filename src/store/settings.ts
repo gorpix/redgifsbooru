@@ -14,6 +14,10 @@ export type PageRows = (typeof PAGE_ROWS)[number];
 
 const EXTRA_ROWS: Record<PageRows, number> = { square: 0, plus2: 2, plus4: 4 };
 
+/** How the inline player picks the next item. */
+export const PLAYER_MODES = ['order', 'repeat-all', 'repeat-one', 'shuffle'] as const;
+export type PlayerMode = (typeof PLAYER_MODES)[number];
+
 export interface Settings {
   /** Thumbnails per row at most; 'full' uses the whole width. */
   maxColumns: MaxColumns;
@@ -34,10 +38,17 @@ export interface Settings {
   thumbSize: ThumbSize;
   /** On search grids, a creator with several posts on the page gets one row. */
   groupByCreator: boolean;
+  /** The inline player panel is shown (wide layout only). */
+  playerOn: boolean;
+  /** Extra grid columns given to the player panel (0..8). */
+  playerCols: number;
+  playerMode: PlayerMode;
+  /** Seconds an image stays up in the player (2..30). */
+  imageSeconds: number;
 }
 
 export const SETTINGS_KEY = 'rgb:settings';
-export const DEFAULT_SETTINGS: Settings = { maxColumns: 7, pageRows: 'plus2', blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true };
+export const DEFAULT_SETTINGS: Settings = { maxColumns: 7, pageRows: 'plus2', blacklistEnabled: true, showRelatedBelow: false, keepLoggedIn: true, hideUntagged: false, orientation: 'any', openOnRedgifs: true, thumbSize: 'medium', groupByCreator: true, playerOn: false, playerCols: 0, playerMode: 'order', imageSeconds: 6 };
 
 const channel = createChannel([SETTINGS_KEY]);
 
@@ -48,7 +59,12 @@ export function pageSizeFor(settings: Pick<Settings, 'maxColumns' | 'pageRows'>)
   return c * (c + EXTRA_ROWS[settings.pageRows]);
 }
 
-const asRecord = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {});
+/** An integer within [min, max], or the fallback for anything else (non-numbers, fractions, out of range). */
+function intInRange(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+}
+
+const asRecord =(raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {});
 
 function sanitize(raw: unknown): Settings {
   const r = asRecord(raw);
@@ -63,6 +79,10 @@ function sanitize(raw: unknown): Settings {
     openOnRedgifs: typeof r.openOnRedgifs === 'boolean' ? r.openOnRedgifs : DEFAULT_SETTINGS.openOnRedgifs,
     thumbSize: THUMB_SIZES.includes(r.thumbSize as ThumbSize) ? (r.thumbSize as ThumbSize) : DEFAULT_SETTINGS.thumbSize,
     groupByCreator: typeof r.groupByCreator === 'boolean' ? r.groupByCreator : DEFAULT_SETTINGS.groupByCreator,
+    playerOn: typeof r.playerOn === 'boolean' ? r.playerOn : DEFAULT_SETTINGS.playerOn,
+    playerCols: intInRange(r.playerCols, 0, 8, DEFAULT_SETTINGS.playerCols),
+    playerMode: PLAYER_MODES.includes(r.playerMode as PlayerMode) ? (r.playerMode as PlayerMode) : DEFAULT_SETTINGS.playerMode,
+    imageSeconds: intInRange(r.imageSeconds, 2, 30, DEFAULT_SETTINGS.imageSeconds),
   };
 }
 

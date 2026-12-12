@@ -7,6 +7,12 @@ import { useAccount, useAccountToggle } from './account';
 import { LOGIN_URL } from './accountHelpers';
 import { canHoverPreview, previewSrc, schedulePreview } from './hoverPreview';
 import { registerTouchPreview } from './touchPreview';
+import { addItems, getQueue, keepItem, removeItem, selectIndex, setQueue, subscribeQueue } from '../store/queue';
+import { getSettings, subscribeSettings } from '../store/settings';
+import { useSubscription } from './hooks';
+import { isPanelShown, sendPlayer } from './player/bus';
+import { clearHovered, setHovered } from './player/hovered';
+import { isPlainClick } from './clicks';
 import { formatCount, formatDuration, tagToken } from './format';
 
 export function scoreColor(score: number): string {
@@ -52,6 +58,45 @@ function FavoriteHeart({ id }: { id: string }) {
   );
 }
 
+let queuedCache: Set<string> | null = null;
+let queueHooked = false;
+/** Ids queued for good (not the temporary click-played one); parsed once per queue change, shared by every thumbnail. */
+function queuedIds(): Set<string> {
+  if (!queueHooked) {
+    queueHooked = true;
+    subscribeQueue(() => { queuedCache = null; });
+  }
+  return (queuedCache ??= (() => { const q = getQueue(); return new Set(q.items.filter((i) => i.id !== q.transient).map((i) => i.id)); })());
+}
+
+/** "+ queue" overlay (top-left): only while the player is on; stays visible as ✓ once queued. */
+function QueueButton({ gif }: { gif: Gif }) {
+  useSubscription(subscribeSettings);
+  useSubscription(subscribeQueue);
+  if (!getSettings().playerOn) return null;
+  const queued = queuedIds().has(gif.id);
+  return (
+    <button
+      type="button"
+      class={`thumb-queue${queued ? ' on' : ''}`}
+      aria-pressed={queued}
+      title={queued ? 'Remove from the player queue' : 'Add to the player queue'}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const state = getQueue();
+        if (queued) { setQueue(removeItem(state, gif.id)); return; }
+        if (state.transient === gif.id) { setQueue(keepItem(state, gif.id)); return; }
+        const next = addItems(state, [gif], 'end').state;
+        // First item of an empty queue: show it (paused) so the panel isn't blank.
+        setQueue(state.items.length === 0 ? selectIndex(next, 0) : next);
+      }}
+    >
+      {queued ? '✓' : '+'}
+    </button>
+  );
+}
+
 export function Thumb({ gif, q = '', page = 1, src: postSrc = '', action }: ThumbProps) {
   const tags = gif.tags.map(tagToken).join(' ');
   const date = new Date(gif.createDate * 1000).toISOString().slice(0, 10);
@@ -81,10 +126,19 @@ export function Thumb({ gif, q = '', page = 1, src: postSrc = '', action }: Thum
   }, [videoSrc]);
   return (
     <article class="thumb">
-      <a ref={link} href={hrefFor({ name: 'post', id: gif.id, q, page, src: postSrc })} style={gif.avgColor ? { background: gif.avgColor } : undefined} onMouseEnter={startPreview} onMouseLeave={stopPreview}>
+      <a ref={link} href={hrefFor({ name: 'post', id: gif.id, q, page, src: postSrc })} style={gif.avgColor ? { background: gif.avgColor } : undefined} onMouseEnter={() => { setHovered(gif); startPreview(); }}
+        onMouseLeave={() => { clearHovered(gif); stopPreview(); }}
+        onClick={(e) => {
+          // Player on screen: a plain click plays the post there instead of opening its page.
+          if (!isPanelShown() || !isPlainClick(e)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          sendPlayer({ type: 'play-now', gif });
+        }}>
         {src && <img src={src} draggable={false} loading="lazy" alt={tags} title={title} />}
         {playing && videoSrc && <video class="thumb-preview" src={videoSrc} muted loop autoplay playsInline preload="none" />}
       </a>
+      <QueueButton gif={gif} />
       <FavoriteHeart id={gif.id} />
       <div class="thumb-stats">
         <span class="score" title="Score: favourites per view vs. a typical post; 50 = typical, +25 = twice as many" style={score === null ? undefined : { color: scoreColor(score) }}>

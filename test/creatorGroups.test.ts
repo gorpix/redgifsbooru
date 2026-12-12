@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Gif, User } from '../src/api/types';
-import { avatarUrl, creatorDescription, creatorStats, displayOrder, freeColumnStartRows, masonry, orderRows, packFrames, splitCreatorGroups } from '../src/ui/creatorGroups';
+import { avatarUrl, creatorDescription, creatorStats, displayOrder, freeColumnStartRows, masonry, orderRows, packFrames, rowsBeside, splitCreatorGroups } from '../src/ui/creatorGroups';
 
 const g = (id: string, userName: string) => ({ id, userName }) as Gif;
 const ids = (posts: Gif[]) => posts.map((p) => p.id);
@@ -172,5 +172,25 @@ describe('masonry', () => {
   it('returns empty lists for no cells and treats a non-positive pitch as 1', () => {
     expect(masonry(0, [0, 0], 10)).toEqual([[], []]);
     expect(masonry(3, [0, 0], 0)).toEqual([[0, 2], [1]]);
+  });
+});
+
+describe('rowsBeside', () => {
+  const rows = orderRows(packFrames(Array(20).fill(3), 3)); // 20 full rows of one frame each
+  const base = { rows, frameCols: 3, singleCols: 3, pitch: 100, rowPitch: 300 };
+  it('keeps one row when there are no singles', () => {
+    expect(rowsBeside({ ...base, singles: 0 })).toBe(1);
+  });
+  it('keeps every row when the singles reach past the frames', () => {
+    expect(rowsBeside({ ...base, singles: 2000 })).toBe(20);
+  });
+  it('keeps a small number of rows for few singles and many frame rows', () => {
+    const r = rowsBeside({ ...base, singles: 30 });
+    expect(r).toBeGreaterThanOrEqual(1);
+    expect(r).toBeLessThan(6);
+  });
+  it('is stable: the kept rows give the same answer again', () => {
+    const r = rowsBeside({ ...base, singles: 30 });
+    expect(rowsBeside({ ...base, rows: rows.slice(0, r), singles: 30 })).toBe(r);
   });
 });

@@ -26,15 +26,41 @@ export function wheelToSideways(e: WheelLike, scrollLeft: number, maxScroll: num
   return Math.max(0, Math.min(maxScroll, scrollLeft + delta));
 }
 
-/** Installs the document-level wheel listener; returns the uninstall function. */
-export function installWheelScroll(doc: Document = document): () => void {
+/** A wheel gesture that moved a strip keeps belonging to it until the wheel pauses this long. */
+export const LATCH_MS = 300;
+
+/**
+ * Installs the document-level wheel listener; returns the uninstall function. A strip takes the wheel
+ * whenever the pointer is over it (also when a page scroll arrives there). Once a gesture has scrolled a
+ * strip, its remaining events (including a flick's momentum past the end) are absorbed until the wheel
+ * pauses for LATCH_MS, so reaching the end doesn't start scrolling the page; the next gesture scrolls the
+ * page as usual.
+ *
+ * Browser limit: Chrome locks a gesture to what it started scrolling; when the page didn't cancel its
+ * first wheel event, the rest arrive non-cancelable. Such events are left alone (moving the strip while
+ * the page keeps scrolling would move both); the strip takes the wheel from the next gesture on.
+ */
+export function installWheelScroll(doc: Document = document, now: () => number = () => performance.now()): () => void {
+  let latched: HTMLElement | null = null;
+  let latchUntil = 0;
   const onWheel = (event: WheelEvent) => {
     const strip = event.target instanceof Element ? event.target.closest<HTMLElement>(STRIP) : null;
-    if (!strip) return;
+    if (!strip || event.cancelable === false) return;
+    const t = now();
     const next = wheelToSideways(event, strip.scrollLeft, strip.scrollWidth - strip.clientWidth, strip.clientWidth);
-    if (next === null) return;
+    const vertical = !event.shiftKey && !event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX);
+    if (next === null) {
+      // At the end: still the strip's gesture → swallow it (and keep the latch alive while it lasts).
+      if (vertical && latched === strip && t < latchUntil) {
+        event.preventDefault();
+        latchUntil = t + LATCH_MS;
+      }
+      return;
+    }
     event.preventDefault();
     strip.scrollLeft = next;
+    latched = strip;
+    latchUntil = t + LATCH_MS;
   };
   // Not passive: preventDefault stops the page from scrolling while the strip moves.
   doc.addEventListener('wheel', onWheel, { passive: false });

@@ -232,6 +232,9 @@ describe('sortPage', () => {
 });
 
 describe('user: blacklist rules', () => {
+  it('keeps a leading s in the name and allows a space after the colon', () => {
+    expect(parseBlacklist('user:sarah, user: sam_s').map((r) => r.value)).toEqual(['sarah', 'sam_s']);
+  });
   it('parses user rules case-insensitively and leaves tag rules alone', () => {
     const rules = parseBlacklist('User: Alice, blonde\n*tit, user:alice');
     expect(rules).toEqual([
